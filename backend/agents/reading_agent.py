@@ -7,21 +7,59 @@ from zoneinfo import ZoneInfo
 
 import ephemeris as swe
 
-from agents.avastha_agent import compute_avastha_analysis
+from agents.avastha.remedies import REMEDY_MAP
+from agents.avastha_agent import classify_sign_dignity, compute_avastha_analysis
 from dasha_core import find_current_dasha_bhukti
+from agents.bhavat_bhavam.core import lord_of_house
 from agents.dosha_radar_agent import compute_dosha_radar_analysis
+from agents.house_connections.activation import dasha_reasons
+from agents.house_connections.core import houses_owned_by
+from agents.house_connections.themes import HOUSE_THEMES
+from agents.natal_agent import SIGN_LORDS
 from agents.nadi_agent import SIGNS, TZ, _fmt, _sky, _to_jd, compute_nadi
-from agents.reading_house import house_giving
+from agents.reading_house import house_fruit, house_giving
 from agents.panchangam_agent import calculate_panchangam
 from agents.shadbala_agent import compute_shadbala_for_chart
 from agents.tara_engine import compute_all
-from agents.transit_score_agent import score_all_houses
+from agents.transit_score_agent import _planet_aspects, score_all_houses
 from location_utils import nearest_panchangam_location
 
 MONTHS = (
     "Jan", "Feb", "Mar", "Apr", "May", "Jun",
     "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
 )
+
+_PLANET_ORDER = (
+    "Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Rahu", "Ketu",
+)
+_DIGNITY_MARK = frozenset({"Exalted", "Own", "Moolatrikona"})
+_THIN_FRUIT = frozenset({"The fruit is thinner.", "The fruit is weak."})
+LAYERS = {
+    "promise": (
+        "Natal promise: what the birth chart can give. Fruit is the Navamsa of the house lord. "
+        "It does not move with this year."
+    ),
+    "clock": (
+        "Clock: dasha switches a promised house on. Gochara is Jupiter, Saturn and the rest of today's sky. "
+        "The sky can time a result; it does not rewrite the fruit."
+    ),
+}
+_CONSULT_LIFE = {
+    "health": 0,
+    "work": 1,
+    "money": 2,
+    "gains": 3,
+    "marriage": 4,
+    "marriage_venus": 4,
+    "marriage_mars": 5,
+    "home": 6,
+    "children": 7,
+    "father": 8,
+    "self": 9,
+    "skill": 10,
+    "breaks": 11,
+    "foreign": 12,
+}
 
 
 def _birth(chart: dict) -> dict:
@@ -95,10 +133,23 @@ def _who(chart: dict) -> dict:
     pada = asc.get("pada")
     star = asc.get("nakshatra") or ""
     pada_bit = f" pada {pada}" if pada else ""
+    asc_idx = int(asc.get("sign_index") or 0)
+    lord = lord_of_house(asc_idx, 1)
+    lord_data = planets.get(lord) or {}
+    lord_house = int(lord_data.get("house") or 0)
+    lord_sign = lord_data.get("sign") or ""
+    fruit = house_fruit(chart, 1)
+    lord_bit = ""
+    if lord and lord_house:
+        lord_bit = (
+            f" The lagna lord is {lord}, in {lord_sign}, the {_ordinal(lord_house)}. "
+            f"{fruit['fruit']}"
+        )
     sentence = (
         f"{lagna} lagna, {star}{pada_bit}. "
         f"The Moon is in {moon.get('sign')}, {moon.get('nakshatra')}. "
         f"The Sun is in {sun.get('sign')}, {sun.get('nakshatra')}."
+        f"{lord_bit}"
     )
     return {
         "sentence": sentence,
@@ -107,7 +158,74 @@ def _who(chart: dict) -> dict:
         "lagna": lagna,
         "moon": moon.get("sign") or "",
         "sun": sun.get("sign") or "",
+        "lagna_lord": lord,
+        "lagna_lord_house": lord_house,
+        "fruit": fruit.get("fruit") or "",
     }
+
+
+def _by_house(chart: dict) -> dict[int, list[str]]:
+    grouped: dict[int, list[str]] = {}
+    planets = chart.get("planet_positions") or {}
+    for name in _PLANET_ORDER:
+        data = planets.get(name) or {}
+        house = data.get("house")
+        if house:
+            grouped.setdefault(int(house), []).append(name)
+    return grouped
+
+
+def _occupant_label(chart: dict, name: str) -> str:
+    data = (chart.get("planet_positions") or {}).get(name) or {}
+    dignity = classify_sign_dignity(name, data.get("sign") or "", float(data.get("degree_in_sign") or 0))
+    if dignity in _DIGNITY_MARK:
+        return f"{name} ({dignity.lower()})"
+    return name
+
+
+def _group_line(label: str, houses: tuple[int, ...], chart: dict, grouped: dict[int, list[str]]) -> str:
+    occupied = []
+    empty = []
+    for house in houses:
+        names = grouped.get(house) or []
+        fruit = (house_fruit(chart, house).get("fruit") or "").rstrip(".")
+        theme = ((HOUSE_THEMES.get(house) or {}).get("en") or "").lower()
+        place = f"the {_ordinal(house)}"
+        if theme:
+            place = f"{place} ({theme})"
+        if names:
+            who = _join([_occupant_label(chart, name) for name in names])
+            occupied.append(f"{place} holds {who} — {fruit.lower()}")
+        else:
+            empty.append(f"{place} — {fruit.lower()}")
+    parts = [f"{label}:"]
+    if occupied:
+        parts.append(_cap(occupied[0]) + ("; " + "; ".join(occupied[1:]) if len(occupied) > 1 else "") + ".")
+    if empty:
+        lead = "Empty: " if occupied else "Empty "
+        parts.append(lead + _join(empty) + ".")
+    return " ".join(parts)
+
+
+def _shape(chart: dict) -> dict:
+    grouped = _by_house(chart)
+    lines = [
+        _group_line("Kendras", (1, 4, 7, 10), chart, grouped),
+        _group_line("Trikonas", (5, 9), chart, grouped),
+        _group_line("Dusthanas", (6, 8, 12), chart, grouped),
+    ]
+    named = []
+    for yoga in chart.get("yogas") or []:
+        name = yoga.get("name") or ""
+        if name.startswith("Vargottama"):
+            continue
+        if name and name not in named:
+            named.append(name)
+        if len(named) == 2:
+            break
+    if named:
+        lines.append("Also present: " + _join(named) + ".")
+    return {"sentence": " ".join(lines), "lines": lines}
 
 
 def _voice(chart: dict, dasha_lord: str, bhukti_lord: str, avastha: dict) -> dict:
@@ -205,12 +323,17 @@ def _chapter(chart: dict, as_of: date, avastha: dict) -> dict:
         )
     if score is not None and klass:
         sentence += f" The two lords together score {round(score)}, {klass}."
+    maha_name = mahadasha["planet"]
+    bhukti_name = bhukti["planet"]
+    houses_bit, lit = _chapter_houses(chart, maha_name, bhukti_name)
+    if houses_bit:
+        sentence += f" {houses_bit}"
     return {
         "sentence": sentence,
-        "mahadasha": mahadasha["planet"],
+        "mahadasha": maha_name,
         "mahadasha_start": _fmt(mahadasha["start"].date()),
         "mahadasha_end": _fmt(mahadasha["end"].date()),
-        "bhukti": bhukti["planet"],
+        "bhukti": bhukti_name,
         "bhukti_end": _fmt(bhukti["end"].date()),
         "days_left": days_left,
         "next_bhukti": None if nxt is None else {
@@ -220,7 +343,64 @@ def _chapter(chart: dict, as_of: date, avastha: dict) -> dict:
         },
         "score": round(score) if isinstance(score, (int, float)) else None,
         "score_label": klass,
+        "houses": lit,
     }
+
+
+def _owned_phrase(planet: str, owned: list[int]) -> str:
+    if planet in ("Rahu", "Ketu"):
+        return "owns no sign"
+    if not owned:
+        return "owns no house"
+    named = [f"the {_ordinal(h)}" for h in owned]
+    return "owns " + _join(named)
+
+
+def _main_houses(planet: str, role: str, positions: dict, asc_idx: int) -> list[int]:
+    reasons = dasha_reasons(planet, role, positions, asc_idx)
+    return sorted(
+        house
+        for house, rows in reasons.items()
+        if any(row.get("level") == "main" for row in rows)
+    )
+
+
+def _chapter_houses(chart: dict, maha: str, bhukti: str) -> tuple[str, list[int]]:
+    positions = chart.get("planet_positions") or {}
+    asc_idx = int((chart.get("ascendant") or {}).get("sign_index") or 0)
+    bits = []
+    lit: list[int] = []
+    for planet, role, key in ((maha, "mahadasha lord", "maha"), (bhukti, "bhukti lord", "bhukti")):
+        if not planet:
+            continue
+        data = positions.get(planet) or {}
+        house = int(data.get("house") or 0)
+        sign = data.get("sign") or ""
+        owned = houses_owned_by(planet, asc_idx)
+        own = _owned_phrase(planet, owned)
+        if planet in ("Rahu", "Ketu") and sign:
+            lord = SIGN_LORDS.get(sign, "")
+            if lord:
+                own = f"owns no sign, and acts for {lord}"
+        sit = f"sits in {sign}, the {_ordinal(house)}" if house and sign else "has no seat"
+        bits.append(f"{_cap(_named(planet))}, the {role}, {own}, and {sit}.")
+        for h in _main_houses(planet, key, positions, asc_idx):
+            if h not in lit:
+                lit.append(h)
+    if maha and bhukti and maha != bhukti:
+        maha_h = int((positions.get(maha) or {}).get("house") or 0)
+        bhukti_h = int((positions.get(bhukti) or {}).get("house") or 0)
+        if maha_h and bhukti_h and maha_h == bhukti_h:
+            bits.append(f"They sit together in the {_ordinal(maha_h)}.")
+        elif maha_h and bhukti_h and bhukti_h in _planet_aspects(maha, maha_h):
+            bits.append(f"{_cap(_named(maha))} aspects {_named(bhukti)}.")
+        elif maha_h and bhukti_h and maha_h in _planet_aspects(bhukti, bhukti_h):
+            bits.append(f"{_cap(_named(bhukti))} aspects {_named(maha)}.")
+        else:
+            bits.append("They sit apart.")
+    if lit:
+        bits.append("These two light " + _join([f"the {_ordinal(h)}" for h in lit]) + ".")
+    return " ".join(bits), lit
 
 
 def _location(chart: dict) -> str:
@@ -374,7 +554,7 @@ def _life(chart: dict, as_of: date) -> list[dict]:
             group = 2
         else:
             group = 0 if row["open"] else 1
-        return (group, row["sort"], row["label"])
+        return (group, _CONSULT_LIFE.get(row["id"], 50), row["sort"], row["label"])
 
     rows.sort(key=_rank)
     for row in rows:
@@ -481,6 +661,7 @@ def compute_reading(chart: dict, as_of: date | None = None) -> dict:
         "gender": _gender(chart),
         "note": note,
         "who": _who(chart),
+        "shape": _shape(chart),
         "voice": _voice(chart, chapter["mahadasha"], chapter["bhukti"], avastha),
         "chapter": chapter,
         "pressing": _pressing(chart, when),
@@ -488,7 +669,50 @@ def compute_reading(chart: dict, as_of: date | None = None) -> dict:
         "snags": _snags(chart),
         "next": _next(chapter, life, note),
         "timeline": _timeline(chapter, life, note),
+        "conduct": _conduct(chart, chapter["mahadasha"], chapter["bhukti"]),
+        "layers": LAYERS,
     }
+
+
+def _conduct(chart: dict, maha: str, bhukti: str) -> dict:
+    positions = chart.get("planet_positions") or {}
+    asc_idx = int((chart.get("ascendant") or {}).get("sign_index") or 0)
+    lords = []
+    for name in (maha, bhukti):
+        if name and name not in lords:
+            lords.append(name)
+    lines = []
+    thin: list[str] = []
+    for name in lords:
+        data = REMEDY_MAP.get(name)
+        if not data:
+            continue
+        charity = (data.get("charity_items") or ["charity"])[0]
+        deity = data.get("deity") or ""
+        day = data.get("fast_day") or ""
+        lines.append(
+            f"{name}'s weekday is {day}. {deity}; {charity.lower()} as conduct in this chapter."
+        )
+        houses = list(houses_owned_by(name, asc_idx))
+        if not houses:
+            seat = int((positions.get(name) or {}).get("house") or 0)
+            if seat:
+                houses = [seat]
+        for house in houses:
+            fruit = house_fruit(chart, house).get("fruit") or ""
+            if fruit in _THIN_FRUIT and name not in thin:
+                thin.append(name)
+    if thin:
+        who = _join(thin)
+        lines.append(
+            f"{_cap(who)} can use the Avastha mantra. "
+            "A gem is not asked. The mantra, the weekday, and the charity are on the Avastha tab."
+        )
+    else:
+        lines.append(
+            "No house these lords own has thin fruit in Navamsa, so no gem is asked."
+        )
+    return {"sentence": " ".join(lines), "lords": lords, "thin": thin}
 
 
 def compute_watch(chart: dict, as_of: date | None = None) -> dict:

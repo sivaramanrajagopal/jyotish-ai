@@ -68,7 +68,7 @@ TOOLS = [
     ),
     _tool(
         "reading",
-        "One sitting: who, voice, current chapter, open seasons, and next. Call for a full reading or what is open now.",
+        "One sitting: natal promise first (who, shape, fruit), then the clock (dasha, then gochara). Call for a full reading. Do not treat transit as a rewrite of natal fruit.",
     ),
     _tool(
         "career",
@@ -374,10 +374,15 @@ def _reading(chart: dict, location: str, args: dict) -> dict:
     data = compute_reading(chart)
     life = data.get("life") or []
     return {
+        "layers": data.get("layers"),
         "who": (data.get("who") or {}).get("sentence"),
+        "shape": (data.get("shape") or {}).get("sentence"),
         "voice": (data.get("voice") or {}).get("sentence"),
+        "chapter": (data.get("chapter") or {}).get("sentence"),
+        "gochara": (data.get("pressing") or {}).get("sentence"),
         "timeline": data.get("timeline"),
         "next": (data.get("next") or {}).get("sentence"),
+        "conduct": (data.get("conduct") or {}).get("sentence"),
         "life": [
             {
                 "id": row.get("id"),

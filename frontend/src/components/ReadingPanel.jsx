@@ -20,9 +20,28 @@ function Movement({ index, title, children }) {
   )
 }
 
+function Band({ title, hint, children }) {
+  return (
+    <div
+      className="space-y-3 rounded-md px-2.5 py-3 min-w-0 max-w-full"
+      style={{ border: '1px solid var(--card-border)', overflowWrap: 'anywhere' }}
+    >
+      <header>
+        <p className="text-sm font-semibold m-0" style={{ color: 'var(--text-primary)' }}>{title}</p>
+        {hint && (
+          <p className="text-sm m-0 mt-1" style={{ color: 'var(--text-muted)', overflowWrap: 'anywhere' }}>
+            {hint}
+          </p>
+        )}
+      </header>
+      <div className="space-y-4">{children}</div>
+    </div>
+  )
+}
+
 function Said({ children }) {
   return (
-    <p className="text-sm" style={{ color: 'var(--text-primary)', overflowWrap: 'break-word' }}>
+    <p className="text-sm" style={{ color: 'var(--text-primary)', overflowWrap: 'anywhere' }}>
       {children}
     </p>
   )
@@ -147,9 +166,9 @@ const NOTES = [
 function Timeline({ timeline }) {
   if (!timeline) return null
   const items = [
-    ['Past', timeline.past],
-    ['Today', timeline.today],
-    ['Next', timeline.next],
+    ['Dasha past', timeline.past],
+    ['This dasha', timeline.today],
+    ['Next dasha', timeline.next],
   ]
   return (
     <ol className="grid grid-cols-1 sm:grid-cols-3 gap-2 list-none p-0 m-0">
@@ -184,7 +203,8 @@ export default function ReadingPanel({ chart, userId, gender = 'male', enabled =
     const ids = (data?.life || []).filter((row) => row.open).map((row) => row.id)
     const forNote = req.data?.note
     if (forNote === 'work' && !ids.includes('work')) ids.unshift('work')
-    return forNote === 'married' ? ids.filter((id) => !id.startsWith('marriage')) : ids
+    const ranked = forNote === 'married' ? ids.filter((id) => !id.startsWith('marriage')) : ids
+    return ranked.slice(0, 1)
   }, [data, req.data?.note])
   const [toggled, setToggled] = useState({ key: null, ids: [] })
   const openIds = toggled.key === req.resultKey ? toggled.ids : defaultOpenIds
@@ -203,12 +223,12 @@ export default function ReadingPanel({ chart, userId, gender = 'male', enabled =
   }
 
   return (
-    <section className="space-y-4 pb-16 md:pb-0">
+    <section className="space-y-4 pb-16 md:pb-0 max-w-full min-w-0" style={{ overflowX: 'hidden' }}>
       <header>
         <h2 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>Reading</h2>
-        <p className="text-sm mt-1" style={{ color: 'var(--text-muted)', overflowWrap: 'break-word' }}>
+        <p className="text-sm mt-1" style={{ color: 'var(--text-muted)', overflowWrap: 'anywhere' }}>
           {data?.who?.born ? `${data.who.born}${data.who.place ? ` · ${data.who.place}` : ''}. ` : ''}
-          One sitting from this chart. Each part is said in order.
+          Natal promise first (what the chart can give). Then the clock: dasha switches it on, gochara is the sky.
         </p>
       </header>
 
@@ -246,102 +266,138 @@ export default function ReadingPanel({ chart, userId, gender = 'male', enabled =
 
       {data && (
         <div
-          className="rounded-lg px-3 py-3 space-y-4"
-          style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)' }}
+          className="rounded-lg px-3 py-3 space-y-4 min-w-0 max-w-full"
+          style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', overflowX: 'hidden' }}
         >
-          <Timeline timeline={data.timeline} />
+          <Band
+            title="Natal promise"
+            hint={data.layers?.promise || 'What the birth chart can give. Fruit does not move with this year.'}
+          >
+            <Movement index="1" title="Who this is">
+              <Said>{data.who.sentence}</Said>
+            </Movement>
 
-          <Movement index="1" title="Who this is">
-            <Said>{data.who.sentence}</Said>
-          </Movement>
+            <Movement index="2" title="The shape of the chart">
+              {(data.shape?.lines || []).length > 0 ? (
+                <ul className="space-y-1 list-none p-0 m-0">
+                  {data.shape.lines.map((line) => (
+                    <li key={line}>
+                      <Said>{line}</Said>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <Said>{data.shape?.sentence}</Said>
+              )}
+            </Movement>
 
-          <Movement index="2" title="Who can speak">
-            <Said>{data.voice.sentence}</Said>
-            {data.voice.rows?.length > 0 && <VoiceTable rows={data.voice.rows} />}
-          </Movement>
+            <Movement index="3" title="Who can speak">
+              <Said>{data.voice.sentence}</Said>
+              {data.voice.rows?.length > 0 && <VoiceTable rows={data.voice.rows} />}
+            </Movement>
 
-          <Movement index="3" title="The chapter now">
-            <Said>{data.chapter.sentence}</Said>
-          </Movement>
-
-          <Movement index="4" title="What is pressing">
-            <Said>{data.pressing.sentence}</Said>
-            {data.pressing.houses?.length > 0 && (
-              <ul className="space-y-1">
-                {data.pressing.houses.map((house) => (
-                  <li key={house.house} className="text-sm" style={{ color: 'var(--text-primary)', overflowWrap: 'anywhere' }}>
-                    {house.line}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Movement>
-
-          <Movement index="5" title="The life, one question at a time">
-            <Said>
-              Open seasons are unfolded. A closed season stays one line until you open it.
-            </Said>
-            <ul className="space-y-2">
-              {(data.life || []).map((row) => {
-                const expanded = openIds.includes(row.id)
-                return (
-                  <li key={row.id}>
-                    <button
-                      type="button"
-                      aria-expanded={expanded}
-                      onClick={() => toggle(row.id)}
-                      className="w-full text-left rounded-md px-2.5 py-2.5 min-h-[44px]"
-                      style={{
-                        background: 'var(--surface-muted)',
-                        border: '1px solid var(--card-border)',
-                        color: 'var(--text-primary)',
-                      }}
-                    >
-                      <span className="text-sm font-semibold" style={{ overflowWrap: 'anywhere' }}>
-                        {row.label} · {row.open ? 'Open' : 'Closed'}
-                      </span>
-                      <span className="block text-sm" style={{ overflowWrap: 'anywhere' }}>{row.when}</span>
-                    </button>
-                    {expanded && (
-                      <div className="px-2 py-2 space-y-1">
-                        <Said>{row.analysis}</Said>
-                        <Said>{row.today}</Said>
-                        <Said>{row.season_status}</Said>
-                        {row.house?.lines?.length > 0 && (
-                          <div className="space-y-1 pt-1">
-                            <p className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
-                              How this house gives
+            <Movement index="4" title="Life areas — natal fruit">
+              <Said>
+                Each house is the promise. Season open or closed is the clock, below. Consult order: health, work, money, family, then home.
+              </Said>
+              <ul className="space-y-2">
+                {(data.life || []).map((row) => {
+                  const expanded = openIds.includes(row.id)
+                  return (
+                    <li key={row.id}>
+                      <button
+                        type="button"
+                        aria-expanded={expanded}
+                        onClick={() => toggle(row.id)}
+                        className="w-full text-left rounded-md px-2.5 py-2.5 min-h-[44px]"
+                        style={{
+                          background: 'var(--surface-muted)',
+                          border: '1px solid var(--card-border)',
+                          color: 'var(--text-primary)',
+                        }}
+                      >
+                        <span className="text-sm font-semibold" style={{ overflowWrap: 'anywhere' }}>
+                          {row.label}
+                        </span>
+                        <span className="block text-sm" style={{ color: 'var(--text-muted)', overflowWrap: 'anywhere' }}>
+                          {row.open ? 'Season open' : 'Season closed'}
+                          {row.when ? ` · ${row.when}` : ''}
+                        </span>
+                      </button>
+                      {expanded && (
+                        <div className="px-2 py-2 space-y-2">
+                          {row.house?.lines?.length > 0 && (
+                            <div className="space-y-1">
+                              <p className="text-sm font-semibold m-0" style={{ color: 'var(--text-primary)' }}>
+                                Natal promise
+                              </p>
+                              {row.house.lines.map((line) => (
+                                <Said key={line}>{line}</Said>
+                              ))}
+                              <ClassicalSupport match={classicalForHouse(classical.data, row.house.house)} />
+                            </div>
+                          )}
+                          <div className="space-y-1">
+                            <p className="text-sm font-semibold m-0" style={{ color: 'var(--text-primary)' }}>
+                              This season (dasha)
                             </p>
-                            {row.house.lines.map((line) => (
-                              <Said key={line}>{line}</Said>
-                            ))}
-                            <ClassicalSupport match={classicalForHouse(classical.data, row.house.house)} />
+                            <Said>{row.analysis}</Said>
+                            <Said>{row.today}</Said>
+                            <Said>{row.season_status}</Said>
                           </div>
-                        )}
-                      </div>
-                    )}
-                  </li>
-                )
-              })}
-            </ul>
-          </Movement>
-
-          <Movement index="6" title="What snags">
-            <Said>{data.snags.sentence}</Said>
-            {data.snags.alerts?.length > 0 && (
-              <ul className="space-y-1">
-                {data.snags.alerts.map((alert) => (
-                  <li key={`${alert.planet}-${alert.note}`} className="text-sm" style={{ color: 'var(--text-primary)', overflowWrap: 'anywhere' }}>
-                    <span className="font-semibold">{alert.planet}. </span>{alert.note}
-                  </li>
-                ))}
+                        </div>
+                      )}
+                    </li>
+                  )
+                })}
               </ul>
-            )}
-          </Movement>
+            </Movement>
+          </Band>
 
-          <Movement index="7" title="What comes next">
-            <Said>{data.next.sentence}</Said>
-          </Movement>
+          <Band
+            title="Clock — dasha, then gochara"
+            hint={data.layers?.clock || 'Dasha switches a house on. Gochara is the sky. The sky times a result; it does not rewrite fruit.'}
+          >
+            <Timeline timeline={data.timeline} />
+
+            <Movement index="5" title="Dasha — the chapter now">
+              <Said>{data.chapter.sentence}</Said>
+            </Movement>
+
+            <Movement index="6" title="Gochara — the sky today">
+              <Said>{data.pressing.sentence}</Said>
+              {data.pressing.houses?.length > 0 && (
+                <ul className="space-y-1">
+                  {data.pressing.houses.map((house) => (
+                    <li key={house.house} className="text-sm min-w-0" style={{ color: 'var(--text-primary)', overflowWrap: 'anywhere' }}>
+                      {house.line}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Movement>
+
+            <Movement index="7" title="What snags">
+              <Said>{data.snags.sentence}</Said>
+              {data.snags.alerts?.length > 0 && (
+                <ul className="space-y-1">
+                  {data.snags.alerts.map((alert) => (
+                    <li key={`${alert.planet}-${alert.note}`} className="text-sm" style={{ color: 'var(--text-primary)', overflowWrap: 'anywhere' }}>
+                      <span className="font-semibold">{alert.planet}. </span>{alert.note}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Movement>
+
+            <Movement index="8" title="What comes next">
+              <Said>{data.next.sentence}</Said>
+            </Movement>
+
+            <Movement index="9" title="Conduct">
+              <Said>{data.conduct?.sentence}</Said>
+            </Movement>
+          </Band>
         </div>
       )}
 

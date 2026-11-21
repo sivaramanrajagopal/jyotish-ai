@@ -52,6 +52,8 @@ def test_engine_tools_cover_the_desk():
     sitting = run_chart_tool("reading", chart)
     assert sitting["cite"]["tab"] == "reading"
     assert sitting["who"]
+    assert sitting["layers"]["promise"]
+    assert sitting["gochara"]
     assert any(row["id"] == "work" for row in sitting["life"])
 
     life = run_chart_tool("life_cycle", chart)
