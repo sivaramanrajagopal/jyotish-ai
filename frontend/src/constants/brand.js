@@ -51,6 +51,8 @@ export const APP_FEATURE_LINKS = [
   { label: 'Career', tab: 'career' },
   { label: 'Ripu (D6)', tab: 'd6' },
   { label: 'Health', tab: 'health' },
+  { label: 'Children (D7)', tab: 'd7' },
+  { label: 'D7 method', tab: 'd7', section: 'how-d7' },
   { label: 'Dosha Radar', tab: 'dosha-radar' },
   { label: 'Avastha', tab: 'avastha' },
   { label: 'House Links', tab: 'house-links' },

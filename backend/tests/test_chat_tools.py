@@ -65,6 +65,10 @@ def test_engine_tools_cover_the_desk():
     ripu = run_chart_tool("d6", chart)
     assert "Ripu" in ripu["text"]
     assert ripu["cite"]["tab"] == "d6"
+    kids = run_chart_tool("d7", chart)
+    assert "Children" in kids["text"] or "D7" in kids["text"]
+    assert kids["cite"]["tab"] == "d7"
+    assert "marriage" in kids["text"].lower()
     health = run_chart_tool("health", chart)
     assert "Health" in health["text"]
     radar = run_chart_tool("dosha_radar", chart)

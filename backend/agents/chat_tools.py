@@ -20,6 +20,7 @@ CITES = {
     "reading": {"tab": "reading", "label": "Reading"},
     "career": {"tab": "career", "label": "Career"},
     "d6": {"tab": "d6", "label": "Ripu"},
+    "d7": {"tab": "d7", "label": "Children"},
     "health": {"tab": "health", "label": "Health"},
     "dosha_radar": {"tab": "dosha-radar", "label": "Dosha Radar"},
     "house_links": {"tab": "house-links", "label": "House Links"},
@@ -77,6 +78,10 @@ TOOLS = [
     _tool(
         "d6",
         "Ripu from D1 and D6 Shashthamsa (Narasimha Rao / JHora: odd from Aries, even from Libra). Call for debt, enemies, litigation, competitive exams, service jobs, or illness as an obstacle. Not D60. Not medical, legal, or exam advice. Body map is health; profession type is career.",
+    ),
+    _tool(
+        "d7",
+        "Children from D1 and D7 Saptamsa (BPHS: odd from the same sign, even from the 7th). Call for 1st, 2nd, 3rd child, Putra, Beeja or Kshetra sphuta. D7 7th is the 2nd child, never marriage. Not medical or fertility advice. No 0-100 score.",
     ),
     _tool(
         "health",
@@ -181,7 +186,7 @@ CLASSICAL_GUIDE = (
 )
 
 ENGINE_GUIDE = (
-    "Call the matching engine tool for Nadi, the sitting, career, Ripu (D6), health, Dosha Radar, House Links, "
+    "Call the matching engine tool for Nadi, the sitting, career, Ripu (D6), children (D7), health, Dosha Radar, House Links, "
     "Gochara, Life Cycle, Tamil doshas, Indu, Ashtakavarga, Bhavat Bhavam, forecast facts, Prashna, "
     "or Mitra muhurta (loan-repayment windows). "
     "Answer from the tool JSON. Do not invent dates, seasons, or 0-100 scores. "
@@ -406,6 +411,11 @@ def _d6(chart: dict, location: str, args: dict) -> dict:
     return {"text": _strip_disclaimer(d6_context_for_narrator(chart))}
 
 
+def _d7(chart: dict, location: str, args: dict) -> dict:
+    from agents.d7_agent import d7_context_for_narrator
+    return {"text": _strip_disclaimer(d7_context_for_narrator(chart))}
+
+
 def _health(chart: dict, location: str, args: dict) -> dict:
     from agents.health_agent import health_context_for_narrator
     return {"text": _strip_disclaimer(health_context_for_narrator(chart))}
@@ -574,6 +584,7 @@ HANDLERS = {
     "reading": _reading,
     "career": _career,
     "d6": _d6,
+    "d7": _d7,
     "health": _health,
     "dosha_radar": _dosha_radar,
     "house_links": _house_links,

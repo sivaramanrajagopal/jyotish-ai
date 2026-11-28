@@ -105,6 +105,14 @@ const TOPICS = [
     question: "Explain my D3 health body map — which body areas need awareness now based on Dasa, Bhukti, and transits? (Information only, not medical advice.)",
   },
   {
+    key: 'd7',
+    label: '👶 Children',
+    color: '#db2777',
+    bg: 'rgba(219,39,119,0.15)',
+    border: 'rgba(219,39,119,0.35)',
+    question: "In plain language, what do my D1 and D7 charts say about children? Cover the 1st, 2nd and 3rd child, Jupiter, and current dasha. D7 7th is the 2nd child, not marriage. Traditional Jyotish only — not medical advice.",
+  },
+  {
     key: 'dosha_radar',
     label: '🔥 Dosha Radar',
     color: '#ef4444',
@@ -169,6 +177,7 @@ function detectTopics(text) {
   if (/house link|house connection|lord link|blesser planet|prediction map|channels in|channels out|explain h\d|raja yoga.*lord|dharma-karma/.test(t)) found.push('house_links')
   if (/d3|body map|health house|drekkana.*health/.test(t)) found.push('health')
   if (/ripu|shashthamsa|\bd6\b|debt|litigation|enemies|competitive exam|service job/.test(t)) found.push('d6')
+  if (/saptamsa|saptamsha|\bd7\b|putra|progeny|children|\b1st child\b|\b2nd child\b|beeja|kshetra/.test(t)) found.push('d7')
   if (/bhavat bhavam|bhavam|house.from.house|6th→11th|6→11|10→7/.test(t)) found.push('bhavam')
   if (/yoga|gajakesari|budha.aditya|vargottama|neecha|raja yoga/.test(t))             found.push('yoga')
   if (/muhurta|auspicious|good time|best time|avoid|wednesday|friday/.test(t))        found.push('muhurta')

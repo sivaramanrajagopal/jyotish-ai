@@ -32,6 +32,7 @@ import TamilDoshasPanel from '../components/TamilDoshasPanel'
 import InduLagnaPanel from '../components/InduLagnaPanel'
 import CareerPanel from '../components/CareerPanel'
 import RipusPanel from '../components/RipusPanel'
+import ChildrenPanel from '../components/ChildrenPanel'
 import NadiPanel from '../components/NadiPanel'
 import ReadingPanel from '../components/ReadingPanel'
 import HealthPanel from '../components/HealthPanel'
@@ -109,6 +110,7 @@ const BASE_TABS = [
   { key: 'career',     label: 'Career',     icon: '💼', mobileLabel: 'Career' },
   { key: 'd6',         label: 'Ripu',       icon: '⚔️', mobileLabel: 'Ripu' },
   { key: 'health',     label: 'Health',     icon: '🏥', mobileLabel: 'Health' },
+  { key: 'd7',         label: 'Children',   icon: '👶', mobileLabel: 'Child' },
   { key: 'dosha-radar', label: 'Dosha Radar', icon: '🔥', mobileLabel: 'Dosha' },
   { key: 'avastha',    label: 'Avastha',    icon: '⚖️', mobileLabel: 'Avastha' },
   { key: 'house-links', label: 'House Links', icon: '🔗', mobileLabel: 'Links' },
@@ -706,9 +708,7 @@ function HomeApp() {
   const [chartRefreshing, setChartRefreshing] = useState(false)
   const [scrollTarget, setScrollTarget] = useState(() => {
     try {
-      const hash = window.location.hash.replace('#', '')
-      const tab = new URLSearchParams(window.location.search).get('tab')
-      return tab === 'chart' && hash ? hash : null
+      return window.location.hash.replace('#', '') || null
     } catch { return null }
   })
   const [legalReady, setLegalReady] = useState(() => hasLegalConsent())
@@ -788,7 +788,7 @@ function HomeApp() {
 
   // Scroll to in-chart section after tab switch (e.g. Ashtakavarga from home chip)
   useEffect(() => {
-    if (!scrollTarget || activeTab !== 'chart') return undefined
+    if (!scrollTarget || (activeTab !== 'chart' && activeTab !== 'd7')) return undefined
     const id = scrollTarget
     const timer = setTimeout(() => {
       const el = document.getElementById(id)
@@ -799,7 +799,7 @@ function HomeApp() {
         setTimeout(() => { el.style.boxShadow = 'var(--card-shadow)' }, 1800)
       }
       setScrollTarget(null)
-    }, 100)
+    }, activeTab === 'd7' ? 400 : 100)
     return () => clearTimeout(timer)
   }, [activeTab, scrollTarget])
 
@@ -1011,7 +1011,7 @@ function HomeApp() {
           >
             <span aria-hidden="true" className="hidden 2xl:inline">{tab.icon}</span>
             <span>{tab.label}</span>
-            {chart && ['chart','reading','career','d6','health','dosha-radar','avastha','house-links','gochar','nadi','chat','forecast','life-cycle'].includes(tab.key) && activeTab !== tab.key && (
+            {chart && ['chart','reading','career','d6','health','d7','dosha-radar','avastha','house-links','gochar','nadi','chat','forecast','life-cycle'].includes(tab.key) && activeTab !== tab.key && (
               <span
                 className="absolute top-2 right-1 w-1.5 h-1.5 rounded-full"
                 style={{ background: 'var(--orange)' }}
@@ -1105,6 +1105,18 @@ function HomeApp() {
             ? <div className="tab-content-wrap max-w-5xl mx-auto px-3 py-4 sm:px-4 sm:py-8">
                 <StaleChartBanner chart={chart} onRecalculate={goHome} />
                 <HealthPanel chart={chart} userId={userId} enabled={activeTab === 'health'} />
+              </div>
+            : <NeedChart onGoHome={goHome} />
+          }
+        </div>
+        )}
+
+        {mountedTabs.has('d7') && (
+        <div style={tabPane('d7')} role="tabpanel" id="panel-d7" aria-labelledby="tab-d7">
+          {chart
+            ? <div className="tab-content-wrap max-w-5xl mx-auto px-3 py-4 sm:px-4 sm:py-8">
+                <StaleChartBanner chart={chart} onRecalculate={goHome} />
+                <ChildrenPanel chart={chart} userId={userId} gender={form.gender} enabled={activeTab === 'd7'} />
               </div>
             : <NeedChart onGoHome={goHome} />
           }
@@ -1279,7 +1291,7 @@ function HomeApp() {
                 style={{ width: '20px', height: '3px', background: 'var(--orange)' }}
               />
             )}
-            {chart && ['chart','reading','career','d6','health','dosha-radar','avastha','house-links','gochar','nadi','chat','forecast','life-cycle'].includes(tab.key) && activeTab !== tab.key && (
+            {chart && ['chart','reading','career','d6','health','d7','dosha-radar','avastha','house-links','gochar','nadi','chat','forecast','life-cycle'].includes(tab.key) && activeTab !== tab.key && (
               <span
                 className="absolute top-2 right-3 w-1.5 h-1.5 rounded-full"
                 style={{ background: 'var(--orange)' }}

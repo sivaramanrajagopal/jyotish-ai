@@ -104,6 +104,7 @@ from agents.indu_lagna_agent import compute_indu_lagna
 from agents.career_agent import compute_career_prediction
 from agents.health_agent import compute_health_analysis
 from agents.d6_agent import compute_d6_analysis
+from agents.d7_agent import compute_d7_analysis
 from agents.dosha_radar_agent import compute_dosha_radar_analysis
 from agents.nadi_agent import compute_nadi
 from agents.reading_agent import compute_reading, compute_watch
@@ -1740,6 +1741,38 @@ def d6_analyze_endpoint(
             "D6 analyze error: %s\n%s", exc, traceback.format_exc()
         )
         raise HTTPException(status_code=500, detail="D6 Ripu analysis failed.")
+
+
+class D7AnalyzeRequest(BaseModel):
+    natal_chart: Optional[dict] = None
+    timing_years: int = 90
+    gender: Optional[str] = None
+    model_config = {"str_strip_whitespace": True}
+
+
+@app.post("/d7/analyze")
+@limiter.limit("30/minute")
+def d7_analyze_endpoint(
+    request: Request,
+    req: D7AnalyzeRequest,
+    auth_user: Optional[AuthUser] = Depends(get_current_user_optional),
+):
+    """D1 + D7 Saptamsa children. D7 7th is the 2nd child, never marriage."""
+    chart = resolve_natal_chart(req.natal_chart, auth_user.id if auth_user else None, _sanitise)
+    assert_chart_not_stale(chart)
+    timing_years = max(1, min(int(req.timing_years), 120))
+    gender = _sanitise(req.gender or "", 20).lower()
+    if gender in ("male", "female", "other"):
+        birth = chart.setdefault("birth_data", {})
+        birth["gender"] = gender
+    try:
+        return compute_d7_analysis(chart, timing_years=timing_years, gender=gender or None)
+    except Exception as exc:
+        import logging, traceback
+        logging.getLogger(__name__).error(
+            "D7 analyze error: %s\n%s", exc, traceback.format_exc()
+        )
+        raise HTTPException(status_code=500, detail="D7 children analysis failed.")
 
 
 @app.post("/health/analyze")
