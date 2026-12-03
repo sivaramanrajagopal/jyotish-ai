@@ -1,12 +1,22 @@
 /**
- * Native card — who, birth panchanga, three lords, and the open period.
+ * Native sheet — who, identity, panchanga, yogi, lords, dasha, triggers.
+ * Each label and jyotish word is shown in English and Tamil.
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useApiResult, objectKey } from '../hooks/useApiResult'
 import api from '../api/client'
 import { chartPayload } from '../lib/chartPayload'
-import { buildNativeDashboard, formatHotspotValue, formatTodayLine, formatTriggerItem, natalGandanta, transitGandanta } from '../lib/nativeDashboard'
+import {
+  buildNativeDashboard,
+  formatHotspotValue,
+  formatTodayLine,
+  formatTriggerItem,
+  natalGandanta,
+  transitGandanta,
+} from '../lib/nativeDashboard'
+import { buildJanmaPanchanga } from '../lib/janmaPanchanga'
 import { resolvePanchangamLocation } from '../lib/resolveLocation'
+import { KIND_TA, LABEL_TA, NOTE_TA, YOGA_TA, taDate, taLine, taOf, taTithi } from '../lib/jyotishTa'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
@@ -17,55 +27,75 @@ function formatBirthDate(iso) {
   return `${day} ${MONTHS[month - 1]} ${year}`
 }
 
+function both(en, ta) {
+  const english = en || ''
+  const tamil = ta || ''
+  if (!english) return tamil
+  if (!tamil || tamil === english) return english
+  return `${english} · ${tamil}`
+}
+
 function withStar(planet, star) {
   if (!planet) return ''
-  return star ? `${planet} (${star})` : planet
+  const en = star ? `${planet} (${star})` : planet
+  const ta = star ? `${taOf(planet)} (${taOf(star)})` : taOf(planet)
+  return both(en, ta)
 }
 
 function pointLine(points) {
-  if (!points?.length) return 'None'
-  return points.map((point) => `${point.planet} · house ${point.house}`).join(', ')
+  if (!points?.length) return both('None', 'இல்லை')
+  const en = points.map((point) => `${point.planet} · house ${point.house}`).join(', ')
+  return both(en, taLine(en))
 }
 
 function pointJunctions(points) {
   if (!points?.length) return ''
-  return [...new Set(points.map((point) => point.junction))].join(', ')
+  const en = [...new Set(points.map((point) => point.junction))].join(', ')
+  return both(en, taLine(en))
 }
 
-function Fact({ label, value, sub, hot = false, wide = false }) {
+function deg(value) {
+  return typeof value === 'number' && Number.isFinite(value) ? `${value.toFixed(2)}°` : ''
+}
+
+function nakLine(row) {
+  if (!row) return ''
+  const en = [
+    row.nakshatra,
+    row.pada != null ? `pada ${row.pada}` : '',
+    row.nakshatra_lord ? `lord ${row.nakshatra_lord}` : '',
+  ].filter(Boolean).join(' · ')
+  return both(en, taLine(en))
+}
+
+function Row({ label, value, sub, warn = false }) {
   if (!value) return null
+  const labelTa = LABEL_TA[label]
+  const showSub = sub && sub !== value
   return (
-    <div
-      className={wide ? 'col-span-2 sm:col-span-3' : undefined}
-      style={{
-        background: hot ? 'rgba(231, 76, 60, 0.12)' : 'var(--highlight-bg)',
-        border: hot ? '2px solid #e74c3c' : '1px solid var(--card-border)',
-        borderRadius: '0.65rem',
-        padding: '0.65rem 0.75rem',
-        minWidth: 0,
-      }}
-    >
-      <div style={{ fontSize: '0.68rem', letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--text-muted)' }}>
+    <tr className={warn ? 'nd-sheet__warn' : undefined}>
+      <th scope="row">
         {label}
-      </div>
-      <div style={{ fontWeight: 700, color: 'var(--text-primary)', marginTop: '0.15rem', overflowWrap: 'break-word' }}>{value}</div>
-      {sub ? <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '0.1rem', overflowWrap: 'break-word' }}>{sub}</div> : null}
-    </div>
+        {labelTa ? <span className="nd-sheet__sub">{labelTa}</span> : null}
+      </th>
+      <td>
+        {value}
+        {showSub ? <span className="nd-sheet__sub">{sub}</span> : null}
+      </td>
+    </tr>
   )
 }
 
-function Group({ title, children }) {
+function Block({ title, children }) {
   return (
-    <div style={{ marginTop: '0.9rem' }}>
-      <h3 style={{
-        fontSize: 11, fontWeight: 700, color: 'var(--text-muted)',
-        textTransform: 'uppercase', letterSpacing: '0.06em', margin: '0 0 8px',
-      }}>
-        {title}
+    <div className="nd-sheet__block">
+      <h3 className="nd-sheet__h">
+        <span className="nd-sheet__h-en">{title}</span>
+        {LABEL_TA[title] ? <span className="nd-sheet__h-ta">{LABEL_TA[title]}</span> : null}
       </h3>
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-        {children}
-      </div>
+      <table className="nd-sheet__table">
+        <tbody>{children}</tbody>
+      </table>
     </div>
   )
 }
@@ -79,6 +109,7 @@ export default function NativeDashboard({ chart, keyedName, keyedPlace, userId }
       place_of_birth: chart?.birth_data?.place_of_birth || chart?.place_of_birth || keyedPlace || '',
     },
   }), [chart, keyedName, keyedPlace])
+  const janma = useMemo(() => buildJanmaPanchanga(chart), [chart])
 
   const savedNaazhigai = chart?.birth_data?.naazhigai
   const savedVinazhigai = chart?.birth_data?.vinazhigai
@@ -91,6 +122,7 @@ export default function NativeDashboard({ chart, keyedName, keyedPlace, userId }
     : (tamilReq.loading || tamilReq.error ? null : tamilReq.data)
   const [triggers, setTriggers] = useState(null)
   const [transitGandantaPoints, setTransitGandantaPoints] = useState([])
+  const [karanaOpen, setKaranaOpen] = useState(false)
   const natalGandantaPoints = useMemo(() => natalGandanta(chart), [chart])
 
   useEffect(() => {
@@ -115,7 +147,6 @@ export default function NativeDashboard({ chart, keyedName, keyedPlace, userId }
   }, [chart, keyedPlace])
 
   const date = formatBirthDate(facts.date)
-  const meta = [date, facts.time, facts.place, facts.weekday].filter(Boolean).join(' · ')
   const traditional = tamilTime?.naazhigai != null
     ? `${tamilTime.naazhigai} naazhigai · ${tamilTime.vinazhigai} vinazhigai`
     : ''
@@ -123,125 +154,210 @@ export default function NativeDashboard({ chart, keyedName, keyedPlace, userId }
     ? `${tamilTime.naazhigai} நாழிகை · ${tamilTime.vinazhigai} வினாழிகை`
     : ''
   const badhakaValue = facts.badhaka
-    ? `${facts.badhaka.planet}${facts.badhaka.star ? ' *' : ''}`
+    ? both(
+      `${facts.badhaka.planet}${facts.badhaka.star ? ' *' : ''}`,
+      `${taOf(facts.badhaka.planet)}${facts.badhaka.star ? ' *' : ''}`,
+    )
     : ''
   const todayLine = formatTodayLine(triggers)
+  const asc = chart?.ascendant || {}
+  const sun = chart?.planet_positions?.Sun || {}
+  const moon = chart?.planet_positions?.Moon || {}
+  const k = janma?.karana || {}
+  const karanaTitle = [k.name, k.alias].filter(Boolean).join(' · ') || facts.karana
+  const janmaNak = janma?.nakshatra?.name
+    ? both(
+      [janma.nakshatra.name, janma.nakshatra.pada != null ? `pada ${janma.nakshatra.pada}` : '', janma.nakshatra.lord ? `lord ${janma.nakshatra.lord}` : ''].filter(Boolean).join(' · '),
+      taLine([janma.nakshatra.name, janma.nakshatra.pada != null ? `pada ${janma.nakshatra.pada}` : '', janma.nakshatra.lord ? `lord ${janma.nakshatra.lord}` : ''].filter(Boolean).join(' · ')),
+    )
+    : ''
+  const tithiEn = facts.tithi
+  const tithiTa = janma?.tithi ? taTithi(janma.tithi.paksha, janma.tithi.name) : taLine(tithiEn)
+  const noteTa = janma?.time_is_noon ? NOTE_TA.noon : NOTE_TA.birth
 
-  if (!facts.name && !meta && !facts.lagnaLord) return null
+  if (!facts.name && !date && !facts.lagnaLord) return null
 
   return (
-    <section
-      className="rounded-xl mb-6"
-      style={{
-        background: 'var(--card-bg)',
-        border: '1px solid var(--card-border)',
-        boxShadow: 'var(--card-shadow)',
-        padding: '16px 18px',
-      }}
-      aria-label="Birth details"
-    >
-      {facts.name && (
-        <h2 style={{ margin: 0, fontSize: '1.35rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-          {facts.name}
-        </h2>
-      )}
-      {meta && (
-        <p style={{ margin: facts.name ? '4px 0 0' : 0, fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
-          {meta}
-        </p>
-      )}
-      {traditional && (
-        <p style={{ margin: '2px 0 0', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-          {traditional}
-          <span style={{ display: 'block', color: 'var(--text-muted)' }}>{traditionalTa}</span>
-        </p>
-      )}
+    <section className="nd-sheet" aria-label="Native dashboard">
+      {facts.name && <h2 className="nd-sheet__name">{facts.name}</h2>}
 
-      <Group title="Birth">
-        <Fact label="Tithi" value={facts.tithi} />
-        <Fact label="Karanam" value={facts.karana} />
-        <Fact label="Yogam" value={facts.yoga} />
-        <Fact label="Yogi" value={withStar(facts.yogi, facts.yogiStar)} />
-        <Fact label="Avayogi" value={withStar(facts.avayogi, facts.avayogiStar)} />
-        <Fact label="Duplicate yogi" value={withStar(facts.duplicateYogi, facts.duplicateStar)} />
-        <Fact label="Thithi soonyam" value={facts.soonya} />
-      </Group>
+      <Block title="Who">
+        <Row label="Date of birth" value={date} sub={taDate(facts.date)} />
+        <Row label="Time" value={facts.time} sub={taLine(facts.time)} />
+        <Row label="Place" value={facts.place} sub={taLine(facts.place)} />
+        <Row label="Weekday" value={both(facts.weekday, taOf(facts.weekday))} />
+        <Row label="Tamil time" value={traditional} sub={traditionalTa} />
+      </Block>
 
-      <Group title="Lords">
-        <Fact label="Lagna lord" value={facts.lagnaLord?.planet} sub={facts.lagnaLord?.detail} />
-        <Fact label="Badhaka lord" value={badhakaValue} sub={facts.badhaka ? `பாதகாதிபதி · ${facts.badhaka.detail}` : ''} wide />
-        <Fact
-          label="Indu lagna"
-          value={facts.indu ? `${facts.indu.sign} · house ${facts.indu.house}` : ''}
-          sub={facts.indu ? `Lord ${facts.indu.lord}` : ''}
+      <Block title="Chart identity">
+        <Row
+          label="Lagna"
+          value={both(asc.sign, taOf(asc.sign))}
+          sub={[deg(asc.degree_in_sign), nakLine(asc)].filter(Boolean).join(' · ')}
         />
-        <Fact label="Gandanta" value={pointLine(natalGandantaPoints)} sub={pointJunctions(natalGandantaPoints)} />
+        <Row
+          label="Chandra rasi"
+          value={both(moon.sign, taOf(moon.sign))}
+          sub={nakLine(moon) || janmaNak}
+        />
+        <Row label="Surya rasi" value={both(sun.sign, taOf(sun.sign))} sub={nakLine(sun)} />
+      </Block>
+
+      <Block title="Birth panchanga">
+        <Row
+          label="Vaaram"
+          value={both(janma?.vaara?.name, taOf(janma?.vaara?.name))}
+          sub={janma?.vaara?.lord ? both(`Lord ${janma.vaara.lord}`, `அதிபதி ${taOf(janma.vaara.lord)}`) : ''}
+        />
+        <Row label="Tithi" value={both(tithiEn, tithiTa)} />
+        <Row label="Yogam" value={both(facts.yoga, YOGA_TA[facts.yoga] || taOf(facts.yoga))} />
+        <Row
+          label="Karanam"
+          value={both(karanaTitle, k.name_ta)}
+          sub={k.lord ? both(`Lord ${k.lord}`, `அதிபதி ${k.lord_ta || taOf(k.lord)}`) : ''}
+        />
+      </Block>
+      {janma?.note && (
+        <p className="nd-sheet__hint">
+          {janma.note}
+          <span className="nd-sheet__sub">{noteTa}</span>
+        </p>
+      )}
+      {k.practice?.en && (
+        <p className="nd-sheet__hint">
+          <strong>{k.animal}</strong>
+          {k.animal_ta ? ` · ${k.animal_ta}` : ''}. {k.practice.en}
+          {k.practice.ta ? <span className="nd-sheet__sub">{k.practice.ta}</span> : null}
+        </p>
+      )}
+      {(janma?.karanas || []).length > 0 && (
+        <>
+          <button
+            type="button"
+            className="nd-sheet__fold"
+            aria-expanded={karanaOpen}
+            onClick={() => setKaranaOpen((open) => !open)}
+          >
+            {karanaOpen
+              ? both('Hide all 11 karanas', NOTE_TA.hideKaranas)
+              : both('All 11 karanas', NOTE_TA.karanas)}
+          </button>
+          {karanaOpen && (
+            <div className="nd-sheet__scroll">
+              <table className="nd-sheet__karana">
+                <thead>
+                  <tr>
+                    {['Karana', 'Lord', 'Animal', 'Practice'].map((h) => (
+                      <th key={h}>
+                        {h}
+                        <span className="nd-sheet__sub">{LABEL_TA[h]}</span>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {janma.karanas.map((row) => (
+                    <tr key={row.name} className={row.name === k.name ? 'nd-sheet__on' : undefined}>
+                      <td>
+                        <strong>{row.name}</strong>
+                        {row.alias ? ` · ${row.alias}` : ''}
+                        <span className="nd-sheet__sub">{row.name_ta} · {KIND_TA[row.kind] || row.kind}</span>
+                      </td>
+                      <td>
+                        {both(row.lord, row.lord_ta)}
+                        <span className="nd-sheet__sub">{both(row.deity, row.deity_ta)}</span>
+                      </td>
+                      <td>
+                        {row.animal}
+                        <span className="nd-sheet__sub">{row.animal_ta}</span>
+                      </td>
+                      <td>
+                        {row.practice?.en}
+                        {row.practice?.ta ? <span className="nd-sheet__sub">{row.practice.ta}</span> : null}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
+      )}
+
+      <Block title="Yogi set">
+        <Row label="Yogi" value={withStar(facts.yogi, facts.yogiStar)} />
+        <Row label="Avayogi" value={withStar(facts.avayogi, facts.avayogiStar)} />
+        <Row label="Duplicate yogi" value={withStar(facts.duplicateYogi, facts.duplicateStar)} />
+        <Row label="Thithi soonyam" value={both(facts.soonya, taLine(facts.soonya))} />
+      </Block>
+
+      <Block title="Lords">
+        <Row
+          label="Lagna lord"
+          value={both(facts.lagnaLord?.planet, taOf(facts.lagnaLord?.planet))}
+          sub={facts.lagnaLord?.detail ? both(facts.lagnaLord.detail, taLine(facts.lagnaLord.detail)) : ''}
+        />
+        <Row
+          label="Badhaka lord"
+          value={badhakaValue}
+          sub={facts.badhaka ? both(facts.badhaka.detail, taLine(facts.badhaka.detail)) : ''}
+        />
+        <Row
+          label="Indu lagna"
+          value={facts.indu ? both(`${facts.indu.sign} · house ${facts.indu.house}`, taLine(`${facts.indu.sign} · house ${facts.indu.house}`)) : ''}
+          sub={facts.indu ? both(`Lord ${facts.indu.lord}`, `அதிபதி ${taOf(facts.indu.lord)}`) : ''}
+        />
+        <Row label="Gandanta" value={pointLine(natalGandantaPoints)} sub={pointJunctions(natalGandantaPoints)} />
         {transitGandantaPoints.length > 0 && (
-          <Fact
-            hot
+          <Row
+            warn
             label="Transit in gandanta"
             value={pointLine(transitGandantaPoints)}
             sub={pointJunctions(transitGandantaPoints)}
           />
         )}
-      </Group>
+      </Block>
 
       {(facts.period || todayLine) && (
-        <Group title="Now">
-          {facts.period && <Fact label="Dasha / bhukti" value={facts.period} />}
-          {todayLine && (
-            <p
-              className="col-span-2 sm:col-span-3"
-              style={{
-                margin: 0,
-                fontSize: '0.9rem',
-                lineHeight: 1.45,
-                color: 'var(--text-primary)',
-                overflowWrap: 'break-word',
-              }}
-            >
-              {todayLine}
-            </p>
-          )}
-        </Group>
+        <Block title="Now">
+          <Row label="Dasha / bhukti" value={both(facts.period, taLine(facts.period))} />
+          <Row label="Today" value={todayLine} sub={taLine(todayLine)} />
+        </Block>
       )}
 
       {triggers?.available && (
-        <Group title="Triggers">
-          {(triggers.hotspots || []).map((hotspot) => (
-            <Fact
-              key={hotspot.nakshatra}
-              wide
-              label={hotspot.is_triple_trigger ? 'Triple hotspot' : 'Hotspot'}
-              value={formatHotspotValue(hotspot, triggers.all_triggers)}
-            />
-          ))}
-          <div
-            className="col-span-2 sm:col-span-3"
-            style={{
-              background: 'var(--highlight-bg)',
-              border: '1px solid var(--card-border)',
-              borderRadius: '0.65rem',
-              padding: '0.65rem 0.75rem',
-            }}
-          >
-            <div style={{ fontSize: '0.68rem', letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--text-muted)' }}>
+        <Block title="Triggers">
+          {(triggers.hotspots || []).map((hotspot) => {
+            const en = formatHotspotValue(hotspot, triggers.all_triggers)
+            return (
+              <Row
+                key={hotspot.nakshatra}
+                label={hotspot.is_triple_trigger ? 'Triple hotspot' : 'Hotspot'}
+                value={both(en, taLine(en))}
+              />
+            )
+          })}
+          <tr>
+            <th scope="row">
               Trigger nakshatras
-            </div>
-            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-y-1 sm:gap-x-3" style={{ margin: '0.35rem 0 0', padding: 0, listStyle: 'none' }}>
-              {(triggers.all_triggers || []).map((item) => (
-                <li key={item.planet} style={{ fontSize: '0.8rem', color: 'var(--text-primary)' }}>
-                  {formatTriggerItem(item)}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </Group>
+              <span className="nd-sheet__sub">{LABEL_TA['Trigger nakshatras']}</span>
+            </th>
+            <td>
+              <ul className="nd-sheet__list">
+                {(triggers.all_triggers || []).map((item) => {
+                  const en = formatTriggerItem(item)
+                  return <li key={item.planet}>{both(en, taLine(en))}</li>
+                })}
+              </ul>
+            </td>
+          </tr>
+        </Block>
       )}
 
       {facts.badhaka?.star && (
-        <p style={{ margin: '10px 0 0', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+        <p className="nd-sheet__hint">
           * This lord sits in a kendra, a trikona, or its own sign.
+          <span className="nd-sheet__sub">{NOTE_TA.star}</span>
         </p>
       )}
     </section>

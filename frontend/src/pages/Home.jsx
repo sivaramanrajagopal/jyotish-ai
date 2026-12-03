@@ -53,7 +53,6 @@ import StaleChartBanner from '../components/StaleChartBanner'
 import DashaTimeline from '../components/DashaTimeline'
 import DashaSummaryCard from '../components/DashaSummaryCard'
 import PeriodReadingCard from '../components/PeriodReadingCard'
-import JanmaEssentials from '../components/JanmaEssentials'
 import NativeDashboard from '../components/NativeDashboard'
 import ShadbalaCard from '../components/ShadbalaCard'
 import DarkModeToggle from '../components/DarkModeToggle'
@@ -543,30 +542,6 @@ function MyChartTab({ chart, onGoHome, placeOfBirth, nativeName, userId, chartTa
       <DashaSummaryCard chart={chart} />
 
       <PeriodReadingCard chart={chart} userId={userId} />
-
-      <JanmaEssentials chart={chart} />
-
-      {/* Big 3 */}
-      <div className="big-three-grid mb-6 sm:mb-8">
-        {[
-          { label: 'Ascendant (Lagna)', value: chart.ascendant.sign,
-            sub: [
-              typeof chart.ascendant.degree_in_sign === 'number' ? `${chart.ascendant.degree_in_sign.toFixed(2)}°` : '',
-              `${chart.ascendant.nakshatra} P${chart.ascendant.pada}`,
-            ].filter(Boolean).join(' · ') },
-          { label: 'Sun Sign', value: chart.planet_positions.Sun.sign,
-            sub: chart.planet_positions.Sun.nakshatra },
-          { label: 'Moon Sign', value: chart.planet_positions.Moon.sign,
-            sub: chart.planet_positions.Moon.nakshatra },
-        ].map(({ label, value, sub }) => (
-          <div key={label} className="rounded-xl p-3 sm:p-4 text-center"
-            style={{ background: 'var(--highlight-bg)', border: '2px solid var(--highlight-border)', boxShadow: 'var(--card-shadow)' }}>
-            <div className="text-xs mb-1 font-medium" style={{ color: 'var(--text-muted)' }}>{label}</div>
-            <div className="text-base sm:text-lg font-bold" style={{ color: 'var(--text-primary)' }}>{value}</div>
-            <div className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>{sub}</div>
-          </div>
-        ))}
-      </div>
 
       {/* D1 + D9 Charts */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 mb-6 sm:mb-8">

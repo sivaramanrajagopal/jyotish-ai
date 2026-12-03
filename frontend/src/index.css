@@ -848,6 +848,142 @@ input:focus, select:focus, textarea:focus {
   .big-three-grid { grid-template-columns: repeat(3, 1fr); gap: 12px; }
 }
 
+.nd-sheet {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  box-shadow: var(--card-shadow);
+  border-radius: 0.75rem;
+  padding: 16px 18px;
+  margin-bottom: 1.5rem;
+  min-width: 0;
+  overflow-x: hidden;
+}
+.nd-sheet__name {
+  margin: 0 0 0.35rem;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+.nd-sheet__block {
+  margin-top: 0.9rem;
+}
+.nd-sheet__h {
+  margin: 0 0 6px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.55rem;
+  align-items: baseline;
+}
+.nd-sheet__h-en {
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.nd-sheet__h-ta {
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-secondary);
+}
+.nd-sheet__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.nd-sheet__table th {
+  width: 38%;
+  max-width: 9.5rem;
+  padding: 0.45rem 0.65rem 0.45rem 0;
+  text-align: left;
+  vertical-align: top;
+  font-weight: 500;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+.nd-sheet__table td {
+  padding: 0.45rem 0;
+  font-weight: 650;
+  font-size: 0.92rem;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.nd-sheet__sub {
+  display: block;
+  margin-top: 0.15rem;
+  font-weight: 400;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+.nd-sheet__warn td,
+.nd-sheet__warn th {
+  color: #c0392b;
+}
+.nd-sheet__hint {
+  margin: 0.45rem 0 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+.nd-sheet__fold {
+  margin-top: 0.5rem;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border: 1px solid var(--card-border);
+  border-radius: 0.4rem;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  font-weight: 650;
+  -webkit-tap-highlight-color: transparent;
+}
+.nd-sheet__scroll {
+  overflow-x: auto;
+  margin-top: 0.5rem;
+  -webkit-overflow-scrolling: touch;
+}
+.nd-sheet__karana {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.75rem;
+  min-width: 36rem;
+}
+.nd-sheet__karana th,
+.nd-sheet__karana td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--card-border);
+  vertical-align: top;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+.nd-sheet__karana th {
+  border-bottom: 2px solid var(--orange);
+  color: var(--text-secondary);
+}
+.nd-sheet__on {
+  background: var(--highlight-bg);
+}
+.nd-sheet__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.nd-sheet__list li {
+  margin-top: 0.2rem;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 640px) {
+  .nd-sheet__table th {
+    width: 28%;
+    max-width: none;
+  }
+}
+
 /* ── Prashna (horary) tab — deep indigo / gold ─────────────────────────────── */
 .prashna-root {
   --prashna-bg: linear-gradient(160deg, #0f0a1e 0%, #1a1033 45%, #12102a 100%);
