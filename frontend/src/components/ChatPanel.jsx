@@ -161,6 +161,14 @@ const TOPICS = [
     question: "In sitting language: will learning show; schooling vs higher study; technical vs letters; near home vs away; exam vs subject (D6 is the paper); which dasha can open a study chapter. Not a pass mark.",
   },
   {
+    key: 'foreign',
+    label: '✈️ Away',
+    color: '#0e7490',
+    bg: 'rgba(14,116,144,0.15)',
+    border: 'rgba(14,116,144,0.35)',
+    question: "In sitting language: live away from birth place; long stay vs visits; long travel; expenses of being away; which dasha can open an away chapter. No country or visa. Home is D4. D9 7th is Union.",
+  },
+  {
     key: 'dosha_radar',
     label: '🔥 Dosha Radar',
     color: '#ef4444',
@@ -232,6 +240,7 @@ function detectTopics(text) {
   if (/chaturthamsa|\bd4\b|property|home and land|inner peace|buy land|settle|rented house|own a house/.test(t)) found.push('d4')
   if (/shodashamsa|\bd16\b|vehicle|car |two-wheeler|conveyance/.test(t)) found.push('d16')
   if (/siddhamsa|\bd24\b|education|higher study|schooling|learning chart/.test(t)) found.push('d24')
+  if (/live away|foreign stay|away from (home|birth)|\b12th house\b/.test(t) || (/foreign/.test(t) && !/nadi/.test(t))) found.push('foreign')
   if (/bhavat bhavam|bhavam|house.from.house|6th→11th|6→11|10→7/.test(t)) found.push('bhavam')
   if (/yoga|gajakesari|budha.aditya|vargottama|neecha|raja yoga/.test(t))             found.push('yoga')
   if (/muhurta|auspicious|good time|best time|avoid|wednesday|friday/.test(t))        found.push('muhurta')

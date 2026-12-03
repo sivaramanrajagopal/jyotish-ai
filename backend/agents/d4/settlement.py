@@ -150,7 +150,7 @@ def build_settlement(
         "own": "Own versus rent is flavour, not a deed. Not legal advice.",
         "kind": "Land versus built is flavour from the occupants. Not a floor plan.",
         "count": "This is not a count of deeds or a price.",
-        "where": "Near home versus away is flavour. Not a visa or a country name.",
+        "where": "Near home versus away is flavour. Live-away chapters sit on Away (12th). Not a visa or a country name.",
         "place": "Use direction from the 4th sign, not a country or city.",
     })
     return {
@@ -163,6 +163,6 @@ def build_settlement(
         "answers": answers,
         "limit": (
             "Natal promise first. Dasha says when a buy or move can ripen. "
-            "No country name, no count of deeds, not legal advice."
+            "Live-away is Away (12th). No country name, no count of deeds, not legal advice."
         ),
     }

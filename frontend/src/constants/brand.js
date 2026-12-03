@@ -61,6 +61,7 @@ export const APP_FEATURE_LINKS = [
   { label: 'D4 method', tab: 'd4', section: 'how-d4' },
   { label: 'Vehicles (D16)', tab: 'd16' },
   { label: 'Education (D24)', tab: 'd24' },
+  { label: 'Away (12th)', tab: 'foreign' },
   { label: 'Dosha Radar', tab: 'dosha-radar' },
   { label: 'Avastha', tab: 'avastha' },
   { label: 'House Links', tab: 'house-links' },

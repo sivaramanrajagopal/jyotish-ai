@@ -88,6 +88,12 @@ def test_engine_tools_cover_the_desk():
     study = run_chart_tool("d24", chart)
     assert study["cite"]["tab"] == "d24"
     assert "D24" in study["text"] or "education" in study["text"].lower() or "learning" in study["text"].lower()
+    away = run_chart_tool("foreign", chart)
+    assert away["cite"]["tab"] == "foreign"
+    assert "12th" in away["text"] or "away" in away["text"].lower()
+    clock = run_chart_tool("year_clock", chart)
+    assert clock["cite"]["tab"] == "reading"
+    assert "clock" in clock["text"].lower() or "Open now" in clock["text"]
     health = run_chart_tool("health", chart)
     assert "Health" in health["text"]
     radar = run_chart_tool("dosha_radar", chart)

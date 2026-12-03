@@ -111,6 +111,8 @@ from agents.d12_agent import compute_d12_analysis
 from agents.d4_agent import compute_d4_analysis
 from agents.d16_agent import compute_d16_analysis
 from agents.d24_agent import compute_d24_analysis
+from agents.foreign_agent import compute_foreign_analysis
+from agents.year_clock import compute_year_clock
 from agents.dosha_radar_agent import compute_dosha_radar_analysis
 from agents.nadi_agent import compute_nadi
 from agents.reading_agent import compute_reading, compute_watch
@@ -1946,6 +1948,58 @@ def d24_analyze_endpoint(
             "D24 analyze error: %s\n%s", exc, traceback.format_exc()
         )
         raise HTTPException(status_code=500, detail="D24 education analysis failed.")
+
+
+class ForeignAnalyzeRequest(BaseModel):
+    natal_chart: Optional[dict] = None
+    timing_years: int = 90
+    model_config = {"str_strip_whitespace": True}
+
+
+@app.post("/foreign/analyze")
+@limiter.limit("30/minute")
+def foreign_analyze_endpoint(
+    request: Request,
+    req: ForeignAnalyzeRequest,
+    auth_user: Optional[AuthUser] = Depends(get_current_user_optional),
+):
+    """D1 12th + D9 12th away from home. Union stays on D9 7th."""
+    chart = resolve_natal_chart(req.natal_chart, auth_user.id if auth_user else None, _sanitise)
+    assert_chart_not_stale(chart)
+    timing_years = max(1, min(int(req.timing_years), 120))
+    try:
+        return compute_foreign_analysis(chart, timing_years=timing_years)
+    except Exception as exc:
+        import logging, traceback
+        logging.getLogger(__name__).error(
+            "Foreign analyze error: %s\n%s", exc, traceback.format_exc()
+        )
+        raise HTTPException(status_code=500, detail="Away analysis failed.")
+
+
+class YearClockAnalyzeRequest(BaseModel):
+    natal_chart: Optional[dict] = None
+    model_config = {"str_strip_whitespace": True}
+
+
+@app.post("/year-clock/analyze")
+@limiter.limit("20/minute")
+def year_clock_analyze_endpoint(
+    request: Request,
+    req: YearClockAnalyzeRequest,
+    auth_user: Optional[AuthUser] = Depends(get_current_user_optional),
+):
+    """Open now / Next / this month’s sky across sitting tabs."""
+    chart = resolve_natal_chart(req.natal_chart, auth_user.id if auth_user else None, _sanitise)
+    assert_chart_not_stale(chart)
+    try:
+        return compute_year_clock(chart)
+    except Exception as exc:
+        import logging, traceback
+        logging.getLogger(__name__).error(
+            "Year clock error: %s\n%s", exc, traceback.format_exc()
+        )
+        raise HTTPException(status_code=500, detail="Year clock failed.")
 
 
 @app.post("/health/analyze")

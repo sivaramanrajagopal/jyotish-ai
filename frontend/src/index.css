@@ -5449,6 +5449,14 @@ html[data-theme="dark"] .si-chart__lagna-badge {
   margin: 0.4rem 0 0;
   overflow-wrap: anywhere;
 }
+.yc-clock {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+.yc-clock .cr-grid {
+  min-width: 0;
+}
 .ch-windows {
   list-style: none;
   margin: 0.35rem 0 0;
@@ -5457,6 +5465,10 @@ html[data-theme="dark"] .si-chart__lagna-badge {
 .ch-windows li {
   margin-top: 0.45rem;
   overflow-wrap: anywhere;
+  min-width: 0;
+}
+.yc-clock .ch-windows li strong {
+  display: block;
 }
 .ch-tone {
   display: inline-block;

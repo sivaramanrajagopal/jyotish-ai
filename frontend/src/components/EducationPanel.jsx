@@ -7,6 +7,7 @@ import api from '../api/client'
 import { chartPayload } from '../lib/chartPayload'
 import SouthIndianChart from './SouthIndianChart'
 import ClientQuestions from './ClientQuestions'
+import YearClock from './YearClock'
 
 const TONE = {
   holds: 'ch-tone--holds',
@@ -169,50 +170,13 @@ export default function EducationPanel({ chart, userId, enabled = true }) {
         })}
       </ul>
 
-      <h3 className="cr-layer-title">When it can show</h3>
-      <p className="td-card__hint">{data.layers?.clock}</p>
-
-      {data.gochara?.line_en && (
-        <article className="td-card">
-          <h4 className="td-card__title">This month’s sky</h4>
-          <p className="rp-meaning__en">
-            <Tone value={data.gochara.read} label={data.gochara.read_en} /> {data.gochara.line_en}
-          </p>
-        </article>
-      )}
-
-      <div className="cr-grid">
-        <article className="td-card">
-          <h4 className="td-card__title">Open now</h4>
-          {(data.timing?.current || []).length === 0 && (
-            <p className="td-card__hint">No study chapter is open today.</p>
-          )}
-          <ul className="ch-windows">
-            {(data.timing?.current || []).map((row) => (
-              <li key={`${row.label}-${row.start}`}>
-                <strong>{row.label}</strong>
-                <span className="ch-kid__meta">{row.start} → {row.end}</span>
-                <p className="td-card__hint">{row.say_en || row.read_en}</p>
-              </li>
-            ))}
-          </ul>
-        </article>
-        <article className="td-card">
-          <h4 className="td-card__title">Next</h4>
-          {(data.timing?.upcoming || []).length === 0 && (
-            <p className="td-card__hint">No further study chapters listed.</p>
-          )}
-          <ul className="ch-windows">
-            {(data.timing?.upcoming || []).slice(0, 6).map((row) => (
-              <li key={`${row.label}-${row.start}`}>
-                <strong>{row.label}</strong>
-                <span className="ch-kid__meta">{row.start} → {row.end}</span>
-                <p className="td-card__hint">{row.say_en || row.read_en}</p>
-              </li>
-            ))}
-          </ul>
-        </article>
-      </div>
+      <YearClock
+        gochara={data.gochara}
+        timing={data.timing}
+        hint={data.layers?.clock}
+        emptyNow="No study chapter is open today."
+        emptyNext="No further study chapters listed."
+      />
     </div>
   )
 }

@@ -1,10 +1,10 @@
 /* Parashara Jyotish — service worker: offline shell + cosmic alert notifications */
 
-const CACHE_SHELL = 'jyotish-shell-v17'
+const CACHE_SHELL = 'jyotish-shell-v19'
 const SHELL_URLS = ['/', '/index.html', '/manifest.json', '/icons/icon-192.svg', '/icons/icon-512.svg']
 
 const ALLOWED_TABS = new Set([
-  'home', 'chart', 'reading', 'career', 'd6', 'health', 'd7', 'd9', 'd2', 'd12', 'd4', 'd16', 'd24', 'dosha-radar', 'avastha', 'house-links',
+  'home', 'chart', 'reading', 'career', 'd6', 'health', 'd7', 'd9', 'd2', 'd12', 'd4', 'd16', 'd24', 'foreign', 'dosha-radar', 'avastha', 'house-links',
   'gochar', 'nadi', 'panchangam', 'chat', 'forecast', 'prashna', 'life-cycle', 'admin',
 ])
 

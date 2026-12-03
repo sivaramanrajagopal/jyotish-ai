@@ -39,6 +39,7 @@ import ParentsPanel from '../components/ParentsPanel'
 import PropertyPanel from '../components/PropertyPanel'
 import VehiclesPanel from '../components/VehiclesPanel'
 import EducationPanel from '../components/EducationPanel'
+import ForeignPanel from '../components/ForeignPanel'
 import DashaStick from '../components/DashaStick'
 import NativesList from '../components/NativesList'
 import NadiPanel from '../components/NadiPanel'
@@ -126,6 +127,7 @@ const BASE_TABS = [
   { key: 'd4',         label: 'Property',   icon: '🏠', mobileLabel: 'Land' },
   { key: 'd16',        label: 'Vehicles',   icon: '🚗', mobileLabel: 'Car' },
   { key: 'd24',        label: 'Education',  icon: '📚', mobileLabel: 'Study' },
+  { key: 'foreign',    label: 'Away',       icon: '✈️', mobileLabel: 'Away' },
   { key: 'dosha-radar', label: 'Dosha Radar', icon: '🔥', mobileLabel: 'Dosha' },
   { key: 'avastha',    label: 'Avastha',    icon: '⚖️', mobileLabel: 'Avastha' },
   { key: 'house-links', label: 'House Links', icon: '🔗', mobileLabel: 'Links' },
@@ -812,7 +814,7 @@ function HomeApp() {
 
   // Scroll to in-chart section after tab switch (e.g. Ashtakavarga from home chip)
   useEffect(() => {
-    if (!scrollTarget || !['chart', 'd7', 'd9', 'd2', 'd12', 'd4', 'd16', 'd24'].includes(activeTab)) return undefined
+    if (!scrollTarget || !['chart', 'd7', 'd9', 'd2', 'd12', 'd4', 'd16', 'd24', 'foreign'].includes(activeTab)) return undefined
     const id = scrollTarget
     const timer = setTimeout(() => {
       const el = document.getElementById(id)
@@ -823,7 +825,7 @@ function HomeApp() {
         setTimeout(() => { el.style.boxShadow = 'var(--card-shadow)' }, 1800)
       }
       setScrollTarget(null)
-    }, ['d7', 'd9', 'd2', 'd12', 'd4', 'd16', 'd24'].includes(activeTab) ? 400 : 100)
+    }, ['d7', 'd9', 'd2', 'd12', 'd4', 'd16', 'd24', 'foreign'].includes(activeTab) ? 400 : 100)
     return () => clearTimeout(timer)
   }, [activeTab, scrollTarget])
 
@@ -1036,7 +1038,7 @@ function HomeApp() {
           >
             <span aria-hidden="true" className="hidden 2xl:inline">{tab.icon}</span>
             <span>{tab.label}</span>
-            {chart && ['chart','reading','career','d6','health','d7','d9','d2','d12','d4','d16','d24','dosha-radar','avastha','house-links','gochar','nadi','chat','forecast','life-cycle'].includes(tab.key) && activeTab !== tab.key && (
+            {chart && ['chart','reading','career','d6','health','d7','d9','d2','d12','d4','d16','d24','foreign','dosha-radar','avastha','house-links','gochar','nadi','chat','forecast','life-cycle'].includes(tab.key) && activeTab !== tab.key && (
               <span
                 className="absolute top-2 right-1 w-1.5 h-1.5 rounded-full"
                 style={{ background: 'var(--orange)' }}
@@ -1234,6 +1236,18 @@ function HomeApp() {
         </div>
         )}
 
+        {mountedTabs.has('foreign') && (
+        <div style={tabPane('foreign')} role="tabpanel" id="panel-foreign" aria-labelledby="tab-foreign">
+          {chart
+            ? <div className="tab-content-wrap max-w-5xl mx-auto px-3 py-4 sm:px-4 sm:py-8">
+                <StaleChartBanner chart={chart} onRecalculate={goHome} />
+                <ForeignPanel chart={chart} userId={userId} enabled={activeTab === 'foreign'} />
+              </div>
+            : <NeedChart onGoHome={goHome} />
+          }
+        </div>
+        )}
+
         {mountedTabs.has('dosha-radar') && (
         <div style={tabPane('dosha-radar')} role="tabpanel" id="panel-dosha-radar" aria-labelledby="tab-dosha-radar">
           {chart
@@ -1402,7 +1416,7 @@ function HomeApp() {
                 style={{ width: '20px', height: '3px', background: 'var(--orange)' }}
               />
             )}
-            {chart && ['chart','reading','career','d6','health','d7','d9','d2','d12','d4','d16','d24','dosha-radar','avastha','house-links','gochar','nadi','chat','forecast','life-cycle'].includes(tab.key) && activeTab !== tab.key && (
+            {chart && ['chart','reading','career','d6','health','d7','d9','d2','d12','d4','d16','d24','foreign','dosha-radar','avastha','house-links','gochar','nadi','chat','forecast','life-cycle'].includes(tab.key) && activeTab !== tab.key && (
               <span
                 className="absolute top-2 right-3 w-1.5 h-1.5 rounded-full"
                 style={{ background: 'var(--orange)' }}

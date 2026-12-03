@@ -27,6 +27,8 @@ CITES = {
     "d4": {"tab": "d4", "label": "Property"},
     "d16": {"tab": "d16", "label": "Vehicles"},
     "d24": {"tab": "d24", "label": "Education"},
+    "foreign": {"tab": "foreign", "label": "Away"},
+    "year_clock": {"tab": "reading", "label": "Reading"},
     "health": {"tab": "health", "label": "Health"},
     "dosha_radar": {"tab": "dosha-radar", "label": "Dosha Radar"},
     "house_links": {"tab": "house-links", "label": "House Links"},
@@ -112,6 +114,14 @@ TOOLS = [
     _tool(
         "d24",
         "Education from D1 and D24 Siddhamsa. Call for whether learning can show, schooling vs higher study, technical vs letters, near vs away, and dasha for a study chapter. The paper fight is d6. Not a pass mark or university name. No 0-100 score.",
+    ),
+    _tool(
+        "foreign",
+        "Being away from D1 12th and D9 12th. Call for live away from birth place, long stay vs visits, long travel, expenses of being away, and dasha for an away chapter. Home is d4. D9 7th is union. Father is d12. No visa, no country name. No 0-100 score.",
+    ),
+    _tool(
+        "year_clock",
+        "This year’s sitting clock: open now, next, and this month’s sky across wealth, ripu, children, union, parents, property, vehicles, education, and away. Dasha is the clock. Sky is weather. Not a dated event as fact.",
     ),
     _tool(
         "health",
@@ -218,6 +228,7 @@ CLASSICAL_GUIDE = (
 ENGINE_GUIDE = (
     "Call the matching engine tool for Nadi, the sitting, career, Ripu (D6), children (D7), "
     "union (D9), wealth (D2), parents (D12), property (D4), vehicles (D16), education (D24), "
+    "away (12th), year clock, "
     "health, Dosha Radar, House Links, "
     "Gochara, Life Cycle, Tamil doshas, Indu, Ashtakavarga, Bhavat Bhavam, forecast facts, Prashna, "
     "or Mitra muhurta (loan-repayment windows). "
@@ -478,6 +489,16 @@ def _d24(chart: dict, location: str, args: dict) -> dict:
     return {"text": _strip_disclaimer(d24_context_for_narrator(chart))}
 
 
+def _foreign(chart: dict, location: str, args: dict) -> dict:
+    from agents.foreign_agent import foreign_context_for_narrator
+    return {"text": _strip_disclaimer(foreign_context_for_narrator(chart))}
+
+
+def _year_clock(chart: dict, location: str, args: dict) -> dict:
+    from agents.year_clock import year_clock_context_for_narrator
+    return {"text": _strip_disclaimer(year_clock_context_for_narrator(chart))}
+
+
 def _health(chart: dict, location: str, args: dict) -> dict:
     from agents.health_agent import health_context_for_narrator
     return {"text": _strip_disclaimer(health_context_for_narrator(chart))}
@@ -653,6 +674,8 @@ HANDLERS = {
     "d4": _d4,
     "d16": _d16,
     "d24": _d24,
+    "foreign": _foreign,
+    "year_clock": _year_clock,
     "health": _health,
     "dosha_radar": _dosha_radar,
     "house_links": _house_links,

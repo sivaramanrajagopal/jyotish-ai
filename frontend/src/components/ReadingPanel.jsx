@@ -9,6 +9,7 @@ import { getNativeNote, saveNativeNote } from '../lib/nativeNote'
 import { classicalForHouse, useClassicalRules } from '../hooks/useClassicalRules'
 import ClassicalCard, { ToneBadge } from './ClassicalCard'
 import { formatSittingBrief } from '../lib/sittingBrief'
+import YearClock from './YearClock'
 
 function Movement({ index, title, children }) {
   return (
@@ -198,6 +199,10 @@ export default function ReadingPanel({ chart, userId, gender = 'male', enabled =
   const { loading } = req
   const data = req.data?.data || null
   const error = req.error ? errorText(req.error, 'Could not load the reading.') : ''
+  const clockReq = useApiResult(
+    chart && enabled ? `${objectKey(chart)}|${userId}|year-clock` : null,
+    () => api.post('/year-clock/analyze', chartPayload(chart, userId)).then((r) => r.data),
+  )
 
   // Sections open by default come from each result; the user's toggles last until the next one.
   const defaultOpenIds = useMemo(() => {
@@ -256,6 +261,17 @@ export default function ReadingPanel({ chart, userId, gender = 'male', enabled =
           </button>
         )}
       </header>
+
+      {clockReq.data && (
+        <YearClock
+          gochara={clockReq.data.sky}
+          timing={{ current: clockReq.data.open, upcoming: clockReq.data.next }}
+          hint={clockReq.data.layers?.clock}
+          emptyNow="No sitting chapter is open today."
+          emptyNext="No further sitting chapters listed."
+          showArea
+        />
+      )}
 
       <div className="space-y-2">
         <p className="text-sm font-semibold m-0" style={{ color: 'var(--text-primary)' }}>A note on this chart</p>
