@@ -6,6 +6,7 @@ import { useApiResult, objectKey, errorText } from '../hooks/useApiResult'
 import api from '../api/client'
 import { chartPayload } from '../lib/chartPayload'
 import SouthIndianChart from './SouthIndianChart'
+import ClientQuestions from './ClientQuestions'
 import ChildrenMethodGuide from './ChildrenMethodGuide'
 
 function nth(n) {
@@ -78,6 +79,8 @@ export default function ChildrenPanel({ chart, userId, gender = 'male', enabled 
         </article>
       )}
 
+      <ClientQuestions sitting={data.sitting} />
+
       {firstThree.length > 0 && (
         <ul className="ch-strip" aria-label="First three children at a glance">
           {firstThree.map((child) => (
@@ -99,7 +102,7 @@ export default function ChildrenPanel({ chart, userId, gender = 'male', enabled 
 
       {(data.legend || []).length > 0 && (
         <details className="ch-legend">
-          <summary className="ch-legend__sum">Badge meanings</summary>
+          <summary className="ch-legend__sum">House notes for the astrologer</summary>
           <dl>
             {data.legend.map((row) => (
               <div key={row.id} className="ch-legend__row">
@@ -199,12 +202,12 @@ export default function ChildrenPanel({ chart, userId, gender = 'male', enabled 
         })}
       </ul>
 
-      <h3 className="cr-layer-title">Clock — dasha, then gochara</h3>
+      <h3 className="cr-layer-title">When it can show</h3>
       <p className="td-card__hint">{data.layers?.clock}</p>
 
       {data.gochara?.line_en && (
         <article className="td-card">
-          <h4 className="td-card__title">Gochara this month</h4>
+          <h4 className="td-card__title">This month’s sky</h4>
           <p className="rp-meaning__en">
             <Tone value={data.gochara.read} label={data.gochara.read_en} /> {data.gochara.line_en}
           </p>
@@ -213,29 +216,31 @@ export default function ChildrenPanel({ chart, userId, gender = 'male', enabled 
 
       <div className="cr-grid">
         <article className="td-card">
-          <h4 className="td-card__title">Active now</h4>
+          <h4 className="td-card__title">Open now</h4>
           {(data.timing?.current || []).length === 0 && (
-            <p className="td-card__hint">No child-linked dasha on today.</p>
+            <p className="td-card__hint">No child chapter is open today.</p>
           )}
           <ul className="ch-windows">
             {(data.timing?.current || []).map((row) => (
               <li key={`${row.label}-${row.start}`}>
-                <strong>{row.label}</strong> · {row.read_en}
-                <span className="ch-kid__meta">{row.start} → {row.end} · lights {row.children_en}</span>
+                <strong>{row.label}</strong>
+                <span className="ch-kid__meta">{row.start} → {row.end}</span>
+                <p className="td-card__hint">{row.say_en || row.read_en}</p>
               </li>
             ))}
           </ul>
         </article>
         <article className="td-card">
-          <h4 className="td-card__title">Upcoming in those years</h4>
+          <h4 className="td-card__title">Next</h4>
           {(data.timing?.upcoming || []).length === 0 && (
-            <p className="td-card__hint">No further child-linked windows in that span.</p>
+            <p className="td-card__hint">No further child chapters in the years this tab uses.</p>
           )}
           <ul className="ch-windows">
             {(data.timing?.upcoming || []).slice(0, 6).map((row) => (
               <li key={`${row.label}-${row.start}`}>
-                <strong>{row.label}</strong> · {row.read_en}
-                <span className="ch-kid__meta">{row.start} → {row.end} · lights {row.children_en}</span>
+                <strong>{row.label}</strong>
+                <span className="ch-kid__meta">{row.start} → {row.end}</span>
+                <p className="td-card__hint">{row.say_en || row.read_en}</p>
               </li>
             ))}
           </ul>

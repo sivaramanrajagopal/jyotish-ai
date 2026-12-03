@@ -94,7 +94,7 @@ const TOPICS = [
     color: '#b45309',
     bg: 'rgba(180,83,9,0.15)',
     border: 'rgba(180,83,9,0.35)',
-    question: "In plain language, what does my D1 and D6 Ripu chart mean for me now? Cover debt, enemies, competitive exams, service work, and illness as an obstacle. Traditional Jyotish only — not medical, legal, or exam advice.",
+    question: "In sitting language: debt or a court case; dues vs savings; job pay during a fight; enemies; can I win vs the other side; competitive exam or contest; service under others; health as an obstacle; which dasha can open an obstacle chapter. Traditional Jyotish only — not medical, legal, or exam advice.",
   },
   {
     key: 'health',
@@ -110,7 +110,55 @@ const TOPICS = [
     color: '#db2777',
     bg: 'rgba(219,39,119,0.15)',
     border: 'rgba(219,39,119,0.35)',
-    question: "In plain language, what do my D1 and D7 charts say about children? Cover the 1st, 2nd and 3rd child, Jupiter, and current dasha. D7 7th is the 2nd child, not marriage. Traditional Jyotish only — not medical advice.",
+    question: "In sitting language: will a child show; one or more; twin flavour; extra effort; capacity point; honour Jupiter; which dasha can open a child chapter. D7 7th is the 2nd child. Traditional Jyotish only — not medical advice.",
+  },
+  {
+    key: 'd9',
+    label: '💍 Union',
+    color: '#be185d',
+    bg: 'rgba(190,24,93,0.15)',
+    border: 'rgba(190,24,93,0.35)',
+    question: "In sitting language: will a partnership show; delay; kind of union; love, family-arranged, or across community; one or more; near or far; marriage planet; which dasha can open a union chapter. Age 18+. D7 7th is the 2nd child.",
+  },
+  {
+    key: 'd2',
+    label: '💰 Wealth',
+    color: '#ca8a04',
+    bg: 'rgba(202,138,4,0.15)',
+    border: 'rgba(202,138,4,0.35)',
+    question: "In sitting language: money I can hold; income and gains; steady store vs money that shows; family vs self-earned; steady vs sudden; money from work; loans or dues; Indu snapshot; which dasha can open a money chapter. Not financial advice.",
+  },
+  {
+    key: 'd12',
+    label: '👪 Parents',
+    color: '#7c3aed',
+    bg: 'rgba(124,58,237,0.15)',
+    border: 'rgba(124,58,237,0.35)',
+    question: "In sitting language: mother, father, closeness, support from parents, family roof or own roof, which parent’s side is louder, unfinished family duty on mother’s and father’s sides, lineage, and which dasha can ripen a parent chapter. Traditional Jyotish only.",
+  },
+  {
+    key: 'd4',
+    label: '🏠 Property',
+    color: '#0f766e',
+    bg: 'rgba(15,118,110,0.15)',
+    border: 'rgba(15,118,110,0.35)',
+    question: "In plain language: natal promise for a home; own or rent; land or built house; one place or more; homeland or away; direction not a country; which dasha can ripen a buy or move. Mother is D12. Traditional Jyotish only — not legal advice.",
+  },
+  {
+    key: 'd16',
+    label: '🚗 Vehicles',
+    color: '#0369a1',
+    bg: 'rgba(3,105,161,0.15)',
+    border: 'rgba(3,105,161,0.35)',
+    question: "In sitting language: will a vehicle show; own vs using others; two-wheeler vs car flavour; one or more; extra care on the road; which dasha can open a vehicle chapter. Home is D4. Not a purchase date.",
+  },
+  {
+    key: 'd24',
+    label: '📚 Education',
+    color: '#4338ca',
+    bg: 'rgba(67,56,202,0.15)',
+    border: 'rgba(67,56,202,0.35)',
+    question: "In sitting language: will learning show; schooling vs higher study; technical vs letters; near home vs away; exam vs subject (D6 is the paper); which dasha can open a study chapter. Not a pass mark.",
   },
   {
     key: 'dosha_radar',
@@ -178,6 +226,12 @@ function detectTopics(text) {
   if (/d3|body map|health house|drekkana.*health/.test(t)) found.push('health')
   if (/ripu|shashthamsa|\bd6\b|debt|litigation|enemies|competitive exam|service job/.test(t)) found.push('d6')
   if (/saptamsa|saptamsha|\bd7\b|putra|progeny|children|\b1st child\b|\b2nd child\b|beeja|kshetra/.test(t)) found.push('d7')
+  if (/\bd9\b|partnership|spouse|union chart|navamsa.*(union|partner|spouse)|union.*navamsa/.test(t)) found.push('d9')
+  if (/\bd2\b|hora|sun hora|moon hora|wealth capacity/.test(t)) found.push('d2')
+  if (/dwadasamsa|\bd12\b|parents chart|lineage/.test(t)) found.push('d12')
+  if (/chaturthamsa|\bd4\b|property|home and land|inner peace|buy land|settle|rented house|own a house/.test(t)) found.push('d4')
+  if (/shodashamsa|\bd16\b|vehicle|car |two-wheeler|conveyance/.test(t)) found.push('d16')
+  if (/siddhamsa|\bd24\b|education|higher study|schooling|learning chart/.test(t)) found.push('d24')
   if (/bhavat bhavam|bhavam|house.from.house|6th→11th|6→11|10→7/.test(t)) found.push('bhavam')
   if (/yoga|gajakesari|budha.aditya|vargottama|neecha|raja yoga/.test(t))             found.push('yoga')
   if (/muhurta|auspicious|good time|best time|avoid|wednesday|friday/.test(t))        found.push('muhurta')

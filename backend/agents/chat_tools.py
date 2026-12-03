@@ -21,6 +21,12 @@ CITES = {
     "career": {"tab": "career", "label": "Career"},
     "d6": {"tab": "d6", "label": "Ripu"},
     "d7": {"tab": "d7", "label": "Children"},
+    "d9": {"tab": "d9", "label": "Union"},
+    "d2": {"tab": "d2", "label": "Wealth"},
+    "d12": {"tab": "d12", "label": "Parents"},
+    "d4": {"tab": "d4", "label": "Property"},
+    "d16": {"tab": "d16", "label": "Vehicles"},
+    "d24": {"tab": "d24", "label": "Education"},
     "health": {"tab": "health", "label": "Health"},
     "dosha_radar": {"tab": "dosha-radar", "label": "Dosha Radar"},
     "house_links": {"tab": "house-links", "label": "House Links"},
@@ -77,11 +83,35 @@ TOOLS = [
     ),
     _tool(
         "d6",
-        "Ripu from D1 and D6 Shashthamsa (Narasimha Rao / JHora: odd from Aries, even from Libra). Call for debt, enemies, litigation, competitive exams, service jobs, or illness as an obstacle. Not D60. Not medical, legal, or exam advice. Body map is health; profession type is career.",
+        "Ripu from D1 and D6 Shashthamsa (Narasimha Rao / JHora: odd from Aries, even from Libra). Call for debt or a court case, enemies, who can push through a contest, competitive exams, service under others, health as an obstacle, and dasha for an obstacle chapter. Not D60. Not medical, legal, or exam advice. No court result. Body map is health; profession type is career.",
     ),
     _tool(
         "d7",
-        "Children from D1 and D7 Saptamsa (BPHS: odd from the same sign, even from the 7th). Call for 1st, 2nd, 3rd child, Putra, Beeja or Kshetra sphuta. D7 7th is the 2nd child, never marriage. Not medical or fertility advice. No 0-100 score.",
+        "Children from D1 and D7 Saptamsa. Call for whether a child can show, one or more, twin flavour, extra effort, Beeja/Kshetra, honour Jupiter, and dasha for a child chapter. D7 7th is the 2nd child, never marriage. No due date, no IVF, no child-sex as fact. No 0-100 score.",
+    ),
+    _tool(
+        "d9",
+        "Partnership from D1 and D9 Navamsa. Call for whether a union can show, delay, love vs family-arranged vs across community, one or more, near or far, marriage planet, and dasha for a union chapter. Age 18+. D7 7th is never marriage. No wedding date, no caste name. No 0-100 score.",
+    ),
+    _tool(
+        "d2",
+        "Wealth capacity from D1 and D2 Hora. Call for money you can hold, income and gains, Sun vs Moon hora, family vs self-earned, steady vs sudden, money from work, loans or dues, Indu snapshot, and dasha for a money chapter. Full Indu periods stay on My Chart. Not financial advice. No rupee figure. Job title is career. Obstacle fight is d6. No 0-100 score.",
+    ),
+    _tool(
+        "d12",
+        "Parents and lineage from D1 and D12 Dwadasamsa. Call for mother, father, closeness, support, family roof vs own roof, which parent side is louder, unfinished family duty on maternal and paternal sides, lineage, and dasha for a parent chapter. No lifespan, no will, no rupee, no curse stamp. No 0-100 score.",
+    ),
+    _tool(
+        "d4",
+        "Home, land, and inner peace from D1 and D4 Chaturthamsa. Call for natal promise of a house, own vs rent, land vs built home, one place or more, homeland vs away, direction (not a country), and dasha for a buy or move. Mother is D12. Vehicles are d16. Not legal advice. No country name. No deed count. No 0-100 score.",
+    ),
+    _tool(
+        "d16",
+        "Vehicles and comforts from D1 and D16 Shodashamsa. Call for whether a vehicle can show, own vs using others, two-wheeler vs car flavour, one or more, extra care on the road, and dasha for a vehicle chapter. Home is d4. Not a loan, insurance, or crash as fact. No 0-100 score.",
+    ),
+    _tool(
+        "d24",
+        "Education from D1 and D24 Siddhamsa. Call for whether learning can show, schooling vs higher study, technical vs letters, near vs away, and dasha for a study chapter. The paper fight is d6. Not a pass mark or university name. No 0-100 score.",
     ),
     _tool(
         "health",
@@ -186,7 +216,9 @@ CLASSICAL_GUIDE = (
 )
 
 ENGINE_GUIDE = (
-    "Call the matching engine tool for Nadi, the sitting, career, Ripu (D6), children (D7), health, Dosha Radar, House Links, "
+    "Call the matching engine tool for Nadi, the sitting, career, Ripu (D6), children (D7), "
+    "union (D9), wealth (D2), parents (D12), property (D4), vehicles (D16), education (D24), "
+    "health, Dosha Radar, House Links, "
     "Gochara, Life Cycle, Tamil doshas, Indu, Ashtakavarga, Bhavat Bhavam, forecast facts, Prashna, "
     "or Mitra muhurta (loan-repayment windows). "
     "Answer from the tool JSON. Do not invent dates, seasons, or 0-100 scores. "
@@ -416,6 +448,36 @@ def _d7(chart: dict, location: str, args: dict) -> dict:
     return {"text": _strip_disclaimer(d7_context_for_narrator(chart))}
 
 
+def _d9(chart: dict, location: str, args: dict) -> dict:
+    from agents.d9_agent import d9_context_for_narrator
+    return {"text": _strip_disclaimer(d9_context_for_narrator(chart))}
+
+
+def _d2(chart: dict, location: str, args: dict) -> dict:
+    from agents.d2_agent import d2_context_for_narrator
+    return {"text": _strip_disclaimer(d2_context_for_narrator(chart))}
+
+
+def _d12(chart: dict, location: str, args: dict) -> dict:
+    from agents.d12_agent import d12_context_for_narrator
+    return {"text": _strip_disclaimer(d12_context_for_narrator(chart))}
+
+
+def _d4(chart: dict, location: str, args: dict) -> dict:
+    from agents.d4_agent import d4_context_for_narrator
+    return {"text": _strip_disclaimer(d4_context_for_narrator(chart))}
+
+
+def _d16(chart: dict, location: str, args: dict) -> dict:
+    from agents.d16_agent import d16_context_for_narrator
+    return {"text": _strip_disclaimer(d16_context_for_narrator(chart))}
+
+
+def _d24(chart: dict, location: str, args: dict) -> dict:
+    from agents.d24_agent import d24_context_for_narrator
+    return {"text": _strip_disclaimer(d24_context_for_narrator(chart))}
+
+
 def _health(chart: dict, location: str, args: dict) -> dict:
     from agents.health_agent import health_context_for_narrator
     return {"text": _strip_disclaimer(health_context_for_narrator(chart))}
@@ -585,6 +647,12 @@ HANDLERS = {
     "career": _career,
     "d6": _d6,
     "d7": _d7,
+    "d9": _d9,
+    "d2": _d2,
+    "d12": _d12,
+    "d4": _d4,
+    "d16": _d16,
+    "d24": _d24,
     "health": _health,
     "dosha_radar": _dosha_radar,
     "house_links": _house_links,

@@ -52,6 +52,12 @@ def test_male_uses_beeja_not_kshetra():
     assert data["saptamsa_positions"]["Jupiter"]["house"]
     assert data["meaning"]["en"]
     assert "0-100" not in data["meaning"]["en"]
+    ids = [row["id"] for row in data["sitting"]["answers"]]
+    assert ids[:6] == ["have", "count", "twins", "effort", "sphuta", "honour"]
+    assert "when" in ids
+    blob = " ".join(row["answer"] for row in data["sitting"]["answers"]).lower()
+    assert "ivf" not in blob and "due date" not in blob
+    assert "marriage" not in blob or "2nd child" in data["sitting"]["limit"].lower()
 
 
 def test_female_uses_kshetra():

@@ -105,6 +105,12 @@ from agents.career_agent import compute_career_prediction
 from agents.health_agent import compute_health_analysis
 from agents.d6_agent import compute_d6_analysis
 from agents.d7_agent import compute_d7_analysis
+from agents.d9_agent import compute_d9_analysis
+from agents.d2_agent import compute_d2_analysis
+from agents.d12_agent import compute_d12_analysis
+from agents.d4_agent import compute_d4_analysis
+from agents.d16_agent import compute_d16_analysis
+from agents.d24_agent import compute_d24_analysis
 from agents.dosha_radar_agent import compute_dosha_radar_analysis
 from agents.nadi_agent import compute_nadi
 from agents.reading_agent import compute_reading, compute_watch
@@ -1773,6 +1779,173 @@ def d7_analyze_endpoint(
             "D7 analyze error: %s\n%s", exc, traceback.format_exc()
         )
         raise HTTPException(status_code=500, detail="D7 children analysis failed.")
+
+
+class D9AnalyzeRequest(BaseModel):
+    natal_chart: Optional[dict] = None
+    timing_years: int = 90
+    gender: Optional[str] = None
+    model_config = {"str_strip_whitespace": True}
+
+
+@app.post("/d9/analyze")
+@limiter.limit("30/minute")
+def d9_analyze_endpoint(
+    request: Request,
+    req: D9AnalyzeRequest,
+    auth_user: Optional[AuthUser] = Depends(get_current_user_optional),
+):
+    """D1 + D9 Navamsa partnership. D7 7th is never marriage."""
+    chart = resolve_natal_chart(req.natal_chart, auth_user.id if auth_user else None, _sanitise)
+    assert_chart_not_stale(chart)
+    timing_years = max(1, min(int(req.timing_years), 120))
+    gender = _sanitise(req.gender or "", 20).lower()
+    if gender in ("male", "female", "other"):
+        birth = chart.setdefault("birth_data", {})
+        birth["gender"] = gender
+    try:
+        return compute_d9_analysis(chart, timing_years=timing_years, gender=gender or None)
+    except Exception as exc:
+        import logging, traceback
+        logging.getLogger(__name__).error(
+            "D9 analyze error: %s\n%s", exc, traceback.format_exc()
+        )
+        raise HTTPException(status_code=500, detail="D9 union analysis failed.")
+
+
+class D2AnalyzeRequest(BaseModel):
+    natal_chart: Optional[dict] = None
+    timing_years: int = 90
+    model_config = {"str_strip_whitespace": True}
+
+
+@app.post("/d2/analyze")
+@limiter.limit("30/minute")
+def d2_analyze_endpoint(
+    request: Request,
+    req: D2AnalyzeRequest,
+    auth_user: Optional[AuthUser] = Depends(get_current_user_optional),
+):
+    """D1 + D2 Hora wealth capacity plus a compact Indu snapshot. Indu on My Chart is unchanged."""
+    chart = resolve_natal_chart(req.natal_chart, auth_user.id if auth_user else None, _sanitise)
+    assert_chart_not_stale(chart)
+    timing_years = max(1, min(int(req.timing_years), 120))
+    try:
+        return compute_d2_analysis(chart, timing_years=timing_years)
+    except Exception as exc:
+        import logging, traceback
+        logging.getLogger(__name__).error(
+            "D2 analyze error: %s\n%s", exc, traceback.format_exc()
+        )
+        raise HTTPException(status_code=500, detail="D2 wealth analysis failed.")
+
+
+class D12AnalyzeRequest(BaseModel):
+    natal_chart: Optional[dict] = None
+    timing_years: int = 90
+    model_config = {"str_strip_whitespace": True}
+
+
+@app.post("/d12/analyze")
+@limiter.limit("30/minute")
+def d12_analyze_endpoint(
+    request: Request,
+    req: D12AnalyzeRequest,
+    auth_user: Optional[AuthUser] = Depends(get_current_user_optional),
+):
+    """D1 + D12 Dwadasamsa parents and lineage."""
+    chart = resolve_natal_chart(req.natal_chart, auth_user.id if auth_user else None, _sanitise)
+    assert_chart_not_stale(chart)
+    timing_years = max(1, min(int(req.timing_years), 120))
+    try:
+        return compute_d12_analysis(chart, timing_years=timing_years)
+    except Exception as exc:
+        import logging, traceback
+        logging.getLogger(__name__).error(
+            "D12 analyze error: %s\n%s", exc, traceback.format_exc()
+        )
+        raise HTTPException(status_code=500, detail="D12 parents analysis failed.")
+
+
+class D4AnalyzeRequest(BaseModel):
+    natal_chart: Optional[dict] = None
+    timing_years: int = 90
+    model_config = {"str_strip_whitespace": True}
+
+
+@app.post("/d4/analyze")
+@limiter.limit("30/minute")
+def d4_analyze_endpoint(
+    request: Request,
+    req: D4AnalyzeRequest,
+    auth_user: Optional[AuthUser] = Depends(get_current_user_optional),
+):
+    """D1 + D4 Chaturthamsa home and land. Mother stays on D12."""
+    chart = resolve_natal_chart(req.natal_chart, auth_user.id if auth_user else None, _sanitise)
+    assert_chart_not_stale(chart)
+    timing_years = max(1, min(int(req.timing_years), 120))
+    try:
+        return compute_d4_analysis(chart, timing_years=timing_years)
+    except Exception as exc:
+        import logging, traceback
+        logging.getLogger(__name__).error(
+            "D4 analyze error: %s\n%s", exc, traceback.format_exc()
+        )
+        raise HTTPException(status_code=500, detail="D4 property analysis failed.")
+
+
+class D16AnalyzeRequest(BaseModel):
+    natal_chart: Optional[dict] = None
+    timing_years: int = 90
+    model_config = {"str_strip_whitespace": True}
+
+
+@app.post("/d16/analyze")
+@limiter.limit("30/minute")
+def d16_analyze_endpoint(
+    request: Request,
+    req: D16AnalyzeRequest,
+    auth_user: Optional[AuthUser] = Depends(get_current_user_optional),
+):
+    """D1 + D16 Shodashamsa vehicles. Home stays on D4."""
+    chart = resolve_natal_chart(req.natal_chart, auth_user.id if auth_user else None, _sanitise)
+    assert_chart_not_stale(chart)
+    timing_years = max(1, min(int(req.timing_years), 120))
+    try:
+        return compute_d16_analysis(chart, timing_years=timing_years)
+    except Exception as exc:
+        import logging, traceback
+        logging.getLogger(__name__).error(
+            "D16 analyze error: %s\n%s", exc, traceback.format_exc()
+        )
+        raise HTTPException(status_code=500, detail="D16 vehicle analysis failed.")
+
+
+class D24AnalyzeRequest(BaseModel):
+    natal_chart: Optional[dict] = None
+    timing_years: int = 90
+    model_config = {"str_strip_whitespace": True}
+
+
+@app.post("/d24/analyze")
+@limiter.limit("30/minute")
+def d24_analyze_endpoint(
+    request: Request,
+    req: D24AnalyzeRequest,
+    auth_user: Optional[AuthUser] = Depends(get_current_user_optional),
+):
+    """D1 + D24 Siddhamsa education. Exam fight stays on D6."""
+    chart = resolve_natal_chart(req.natal_chart, auth_user.id if auth_user else None, _sanitise)
+    assert_chart_not_stale(chart)
+    timing_years = max(1, min(int(req.timing_years), 120))
+    try:
+        return compute_d24_analysis(chart, timing_years=timing_years)
+    except Exception as exc:
+        import logging, traceback
+        logging.getLogger(__name__).error(
+            "D24 analyze error: %s\n%s", exc, traceback.format_exc()
+        )
+        raise HTTPException(status_code=500, detail="D24 education analysis failed.")
 
 
 @app.post("/health/analyze")

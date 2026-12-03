@@ -10,9 +10,11 @@ from time_utils import today_ist
 
 from agents.d6.gochara import build_ripus_gochara
 from agents.d6.shashthamsa import build_shashthamsa_from_natal
+from agents.d6.sitting import build_ripus_sitting
 from agents.d6.themes import build_theme_cards, house_snapshot, _lord_of
 from agents.d6.timing import READING_GUIDE, build_ripus_timing
 from agents.natal_agent import SIGNS
+from agents.sitting_qa import sitting_tail, stamp_when
 from dasha_core import find_current_dasha_bhukti
 
 DISCLAIMER = (
@@ -21,9 +23,10 @@ DISCLAIMER = (
 )
 
 ASK_PROMPT = (
-    "In plain language, what does my D1 and D6 Ripu chart mean for me now? "
-    "Cover debt, enemies, competitive exams, service work, and illness as an obstacle. "
-    "Use only this app's D6 notes. Traditional Jyotish only — not medical, legal, or exam advice."
+    "In sitting language: debt or a court case; dues vs savings; job pay during a fight; "
+    "enemies; can I win vs the other side; competitive exam or contest; service under others; "
+    "health as an obstacle; which dasha can open an obstacle chapter. Traditional Jyotish only — "
+    "not medical, legal, or exam advice. No court result."
 )
 
 
@@ -598,6 +601,24 @@ def compute_d6_analysis(natal_chart: dict, *, timing_years: int = 90) -> dict:
         outlook=outlook,
         gochara=gochara,
     )
+    sit = build_ripus_sitting(
+        natal_chart=natal_chart,
+        themes=themes,
+        d6_positions=d6_pos,
+        d6_asc_idx=d6_asc_idx,
+    )
+    stamp_when(
+        sit, current_timing, upcoming_timing,
+        question="When can an obstacle chapter show?",
+        empty="No Ripu dasha is listed in this window",
+        default_say="An obstacle chapter can show.",
+        upcoming_tone="quiet",
+    )
+    meaning = {
+        **meaning,
+        "en": ((meaning.get("en") or "") + " " + sitting_tail(sit["answers"])).strip(),
+        "ask_prompt": ASK_PROMPT,
+    }
     if current_timing:
         win = current_timing[0]
         read = win.get("read_en") or "Ripu"
@@ -646,6 +667,7 @@ def compute_d6_analysis(natal_chart: dict, *, timing_years: int = 90) -> dict:
         },
         "hero": {"headline": headline},
         "meaning": meaning,
+        "sitting": sit,
         "outlook": outlook,
         "gochara": gochara,
         "consult": consult,
@@ -673,6 +695,8 @@ def d6_context_for_narrator(natal_chart: dict) -> str:
     meaning = (data.get("meaning") or {}).get("en")
     if meaning:
         lines.append("For the native: " + meaning)
+    for row in (data.get("sitting") or {}).get("answers") or []:
+        lines.append(f"Q {row['question']} → {row['answer']}. {row['why']}")
     outlook = data.get("outlook") or {}
     if outlook.get("now_en"):
         lines.append("Now: " + outlook["now_en"])

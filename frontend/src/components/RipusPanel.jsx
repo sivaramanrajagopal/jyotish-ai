@@ -6,6 +6,7 @@ import { useApiResult, objectKey, errorText } from '../hooks/useApiResult'
 import api from '../api/client'
 import { chartPayload } from '../lib/chartPayload'
 import SouthIndianChart from './SouthIndianChart'
+import ClientQuestions from './ClientQuestions'
 
 const TONE_CLASS = {
   present: 'rp-tone--present',
@@ -13,10 +14,14 @@ const TONE_CLASS = {
   quiet: 'rp-tone--quiet',
 }
 
-function ToneBadge({ tone }) {
+function ToneBadge({ tone, label }) {
+  const mapped = {
+    present: 'present', mixed: 'mixed', quiet: 'quiet',
+    you: 'present', them: 'mixed', busy: 'present', even: 'quiet',
+  }[tone] || 'quiet'
   return (
-    <span className={`rp-tone ${TONE_CLASS[tone] || TONE_CLASS.quiet}`}>
-      {tone || 'quiet'}
+    <span className={`rp-tone ${TONE_CLASS[mapped] || TONE_CLASS.quiet}`}>
+      {label || tone || 'quiet'}
     </span>
   )
 }
@@ -74,7 +79,7 @@ function WindowList({ rows, showWhy = false }) {
 }
 
 function TimingTable({ title, rows, emptyText }) {
-  const isNow = title === 'Active now'
+  const isNow = title === 'Open now' || title === 'Active now'
   if (!rows?.length) {
     return (
       <article className="td-card">
@@ -135,7 +140,7 @@ function GocharaCard({ sky }) {
   return (
     <article className="td-card rp-gochara">
       <div className="rp-theme__top">
-        <h4 className="td-card__title">Gochara this month (houses 1, 6, 8)</h4>
+        <h4 className="td-card__title">Sky on houses 1, 6, 8</h4>
         <span className={`rp-read rp-read--${sky.read || 'watch'}`}>
           {sky.read_en || 'Watch'}
         </span>
@@ -255,6 +260,8 @@ export default function RipusPanel({ chart, userId, enabled = true }) {
         </article>
       )}
 
+      <ClientQuestions sitting={data.sitting} />
+
       <p className="td-card__hint rp-primer">
         D6 is Shashthamsa (Narasimha Rao / Jagannatha Hora): five-degree slices,
         odd signs counted from Aries, even from Libra. This is not D60, and not one of
@@ -309,6 +316,8 @@ export default function RipusPanel({ chart, userId, enabled = true }) {
       <GocharaCard sky={data.gochara} />
       <ThemeCards cards={data.themes} />
 
+      <h3 className="cr-layer-title">When it can show</h3>
+      <p className="td-card__hint">Natal capacity first. Dasha is the clock. This month’s sky is weather.</p>
       <h3 className="cr-layer-title">Ripu timing (Dasa / Bhukti)</h3>
       {data.timing?.guide && (
         <article className="td-card rp-guide">
@@ -342,14 +351,14 @@ export default function RipusPanel({ chart, userId, enabled = true }) {
       </p>
       <div className="cr-grid">
         <TimingTable
-          title="Active now"
+          title="Open now"
           rows={data.timing?.current}
-          emptyText="No 6th/8th Dasa link today."
+          emptyText="No obstacle chapter is open today."
         />
         <TimingTable
-          title="Upcoming windows"
+          title="Next"
           rows={data.timing?.upcoming}
-          emptyText="No upcoming Ripu windows in horizon."
+          emptyText="No further Ripu windows listed."
         />
       </div>
       <FullTiming periods={data.timing?.all} />

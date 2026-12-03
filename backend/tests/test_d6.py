@@ -120,6 +120,14 @@ def test_ripus_analysis_has_themes_and_no_score():
     assert "other party" in consult["en"]
     assert "medical" in consult["en"].lower()
     assert "marriage" not in consult["en"].lower()
+    ids = [row["id"] for row in out["sitting"]["answers"]]
+    assert ids[:8] == ["debt", "store", "career", "enemies", "who", "exams", "service", "illness"]
+    assert "when" in ids
+    blob = " ".join(row["answer"] + " " + row["why"] for row in out["sitting"]["answers"]).lower()
+    assert "court result" in out["sitting"]["limit"].lower()
+    assert "diagnosis" in blob or "health tab" in blob
+    assert "ivf" not in blob
+    assert "pass mark" in blob or "not a pass" in blob
 
 
 def test_narrator_stays_qualitative():

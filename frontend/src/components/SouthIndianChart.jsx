@@ -17,6 +17,9 @@ import { formatNakshatraLine } from '../lib/chartFormat'
  *   drekkana              — boolean, D3 centre label
  *   shashthamsa           — boolean, D6 centre label
  *   saptamsa              — boolean, D7 centre label
+ *   hora                  — boolean, D2 centre label
+ *   dwadasamsa            — boolean, D12 centre label
+ *   chaturthamsa          — boolean, D4 centre label
  *   showDetails           — boolean (default false), show degree + pada in each badge
  *   variant               — 'default' | 'classic' (classic = traditional Tamil house labels)
  *   chartKind             — 'natal' | 'transit' | 'prashna' (legend + centre label)
@@ -266,6 +269,11 @@ export default function SouthIndianChart({
   drekkana = false,
   shashthamsa = false,
   saptamsa = false,
+  hora = false,
+  dwadasamsa = false,
+  chaturthamsa = false,
+  shodashamsa = false,
+  siddhamsa = false,
   showDetails = false,
   variant = 'default',
   chartKind = 'natal',
@@ -340,10 +348,25 @@ export default function SouthIndianChart({
               {isClassic && chartKind === 'natal' && saptamsa && !shashthamsa && !dasamsa && !drekkana && (
                 <div className="si-chart__centre-tamil">ஸப்தாம்சம்</div>
               )}
-              {isClassic && chartKind === 'natal' && navamsa && !dasamsa && !drekkana && !shashthamsa && !saptamsa && (
+              {isClassic && chartKind === 'natal' && hora && !saptamsa && !shashthamsa && !dasamsa && !drekkana && (
+                <div className="si-chart__centre-tamil">ஹோரா</div>
+              )}
+              {isClassic && chartKind === 'natal' && dwadasamsa && !hora && !saptamsa && !shashthamsa && !dasamsa && !drekkana && (
+                <div className="si-chart__centre-tamil">துவாதசாம்சம்</div>
+              )}
+              {isClassic && chartKind === 'natal' && chaturthamsa && !dwadasamsa && !hora && !saptamsa && !shashthamsa && !dasamsa && !drekkana && (
+                <div className="si-chart__centre-tamil">சதுர்த்தாம்சம்</div>
+              )}
+              {isClassic && chartKind === 'natal' && shodashamsa && !chaturthamsa && !dwadasamsa && !hora && !saptamsa && !shashthamsa && !dasamsa && !drekkana && (
+                <div className="si-chart__centre-tamil">ஷோடசாம்சம்</div>
+              )}
+              {isClassic && chartKind === 'natal' && siddhamsa && !shodashamsa && !chaturthamsa && !dwadasamsa && !hora && !saptamsa && !shashthamsa && !dasamsa && !drekkana && (
+                <div className="si-chart__centre-tamil">சித்தாம்சம்</div>
+              )}
+              {isClassic && chartKind === 'natal' && navamsa && !dasamsa && !drekkana && !shashthamsa && !saptamsa && !hora && !dwadasamsa && !chaturthamsa && !shodashamsa && !siddhamsa && (
                 <div className="si-chart__centre-tamil">நவாம்சம்</div>
               )}
-              {isClassic && chartKind === 'natal' && !navamsa && !dasamsa && !drekkana && !shashthamsa && !saptamsa && (
+              {isClassic && chartKind === 'natal' && !navamsa && !dasamsa && !drekkana && !shashthamsa && !saptamsa && !hora && !dwadasamsa && !chaturthamsa && !shodashamsa && !siddhamsa && (
                 <div className="si-chart__centre-tamil">ராசி சக்கரம்</div>
               )}
               {isClassic && chartKind === 'prashna' && (

@@ -337,18 +337,17 @@ input:focus, select:focus, textarea:focus {
 .mobile-bottom-nav {
   overflow-x: auto;
   overscroll-behavior-x: contain;
-  scroll-snap-type: x proximity;
-  scroll-padding-inline: 18px;
+  touch-action: pan-x;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
+  padding-inline: 6px;
 }
 .mobile-bottom-nav::-webkit-scrollbar { display: none; }
 .mobile-bottom-nav__item {
   flex: 0 0 auto;
-  min-width: 4.25rem;
+  min-width: 3.5rem;
   min-height: 52px;
-  padding: 8px 12px 6px;
-  scroll-snap-align: center;
+  padding: 8px 8px 6px;
   -webkit-tap-highlight-color: transparent;
 }
 .mobile-bottom-nav__label {
@@ -5357,6 +5356,54 @@ html[data-theme="dark"] .si-chart__lagna-badge {
 @media (min-width: 640px) {
   .ch-sphutas { grid-template-columns: 1fr 1fr; }
 }
+.ch-sit {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+}
+.ch-sit__row {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--card-border);
+  overflow-wrap: anywhere;
+}
+.ch-sit__row:last-child { border-bottom: 0; }
+.ch-sit__q {
+  margin: 0;
+  font-weight: 650;
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+.ch-sit__a {
+  margin: 0.35rem 0 0;
+  font-size: 1rem;
+  line-height: 1.45;
+  color: var(--text-primary);
+}
+.ch-sit__plain {
+  margin: 0.35rem 0 0;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+.ch-sit__tech {
+  margin: 0.35rem 0 0;
+}
+.ch-sit__tech summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  -webkit-tap-highlight-color: transparent;
+}
+.ch-sit__tech p {
+  margin: 0 0 0.35rem;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
 .ch-kids {
   list-style: none;
   margin: 0.5rem 0 1.25rem;
@@ -7536,3 +7583,89 @@ html[data-theme="dark"] .si-chart__lagna-badge {
 .td-link-dosha-radar,
 .hr-banner__link { display: inline-flex; align-items: center; min-height: 44px; }
 .prashna-audit-toggle { min-height: 44px; }
+
+.dasha-stick {
+  position: sticky;
+  top: 0;
+  z-index: 28;
+  background: var(--highlight-bg);
+  border-bottom: 1px solid var(--card-border);
+  max-width: 100%;
+  overflow: hidden;
+}
+@media (min-width: 640px) {
+  .dasha-stick { top: 3.35rem; }
+}
+.dasha-stick__btn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.35rem 0.75rem;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.dasha-stick__k {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.dasha-stick__v { font-size: 0.85rem; font-weight: 650; }
+
+.natives-list {
+  margin: 0 0 1rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--card-border);
+  border-radius: 0.65rem;
+  background: var(--surface-muted);
+  overflow-wrap: anywhere;
+}
+.natives-list__title {
+  margin: 0 0 0.45rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.natives-list__ul { list-style: none; margin: 0; padding: 0; }
+.natives-list__row {
+  display: flex;
+  gap: 0.4rem;
+  align-items: stretch;
+  margin-top: 0.35rem;
+}
+.natives-list__load {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  text-align: left;
+  border: 1px solid var(--card-border);
+  border-radius: 0.5rem;
+  background: var(--card-bg);
+  color: var(--text-primary);
+  padding: 0.4rem 0.6rem;
+  cursor: pointer;
+}
+.natives-list__name { display: block; font-weight: 650; }
+.natives-list__meta { display: block; font-size: 0.75rem; color: var(--text-secondary); }
+.natives-list__forget {
+  flex-shrink: 0;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 0.55rem;
+  border: 1px solid var(--card-border);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 0.75rem;
+}

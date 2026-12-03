@@ -5,20 +5,23 @@ from __future__ import annotations
 from agents.classical.facts import planet_natures
 from agents.d7.children import _layer, build_children
 from agents.d7.saptamsa import build_saptamsa_from_natal, child_houses
+from agents.d7.sitting import build_child_sitting
 from agents.d7.sphuta import build_sphutas
 from agents.d7.timing import build_children_gochara, build_children_timing, reproductive_span
+from agents.sitting_qa import brief_meaning, stamp_when
 from dasha_core import find_current_dasha_bhukti
 from time_utils import today_ist
 
 DISCLAIMER = (
     "Traditional Jyotish notes on children from D1 and D7 Saptamsa. "
-    "Not a medical or fertility diagnosis. D7 7th is the 2nd child, never marriage."
+    "Not a medical or fertility diagnosis. No due date, no IVF, no child-sex as fact. "
+    "D7 7th is the 2nd child, never marriage."
 )
 
 ASK_PROMPT = (
-    "In plain language, what do my D1 and D7 charts say about children? "
-    "Cover the 1st, 2nd, and 3rd child houses, Jupiter, and current dasha. "
-    "Traditional Jyotish only — not medical advice. D7 7th is the 2nd child, not marriage."
+    "In sitting language: will a child show; one or more; twin flavour; extra effort; "
+    "capacity point; honour Jupiter; which dasha can open a child chapter. "
+    "D7 7th is the 2nd child. Traditional Jyotish only — not medical advice."
 )
 
 
@@ -39,6 +42,7 @@ def compute_d7_analysis(natal_chart: dict, timing_years: int = 90, gender: str |
     d7_asc, d7_pos = build_saptamsa_from_natal(natal_chart)
     children = build_children(natal_chart, d7_asc, d7_pos)
     sphutas = build_sphutas(natal_chart, gender)
+    sit = build_child_sitting(natal_chart, d7_asc, children, sphutas)
     timing = build_children_timing(natal_chart, children, d7_asc, d7_pos, gender, years=timing_years)
     gochara = build_children_gochara(natal_chart, children, d7_asc, d7_pos)
 
@@ -62,31 +66,25 @@ def compute_d7_analysis(natal_chart: dict, timing_years: int = 90, gender: str |
     upcoming = [row for row in timing if row["start"] > today.isoformat() and row.get("in_window")][:6]
     windowed = [row for row in timing if row.get("in_window")]
 
-    first_three = children[:3]
     window = reproductive_span(natal_chart, gender)
-    kid_bits = [
-        f"{c['label']}: {c['read_en']} (D1 {c['d1_house']}, D7 {c['d7_house']})"
-        for c in first_three
-    ]
-    meaning_bits = [
-        f"D7 rises in {d7_asc['sign']} ({'odd, 1st child from the 5th' if d7_asc['odd_lagna'] else 'even, 1st child from the 9th'}). "
-        f"That lagna sentence is about D7 only — not the D1 chart.",
-        lagna_layer["line"],
-        "For the first three children: " + "; ".join(kid_bits) + ".",
-        "Supported means the house is backed. Extra care means delay or effort, not a medical no. "
-        "Mixed season on a dasha is Ketu/Rahu or more than one child house — it times effort; it does not rewrite natal fruit.",
-    ]
-    sphuta_shown = sphutas.get("shown") or []
-    for row in sphuta_shown:
-        kind = "Beeja (male chart point)" if row["id"] == "beeja" else "Kshetra (female chart point)"
-        meaning_bits.append(f"{kind} falls in {row['sign']}, Navamsa {row['navamsa']}. {row['fruit']}")
-    meaning_bits.append(window["line"])
-    if current:
-        c = current[0]
-        meaning_bits.append(
-            f"This dasha chapter is {c['label']} ({c['start']} to {c['end']}), lighting {c['children_en']}."
-        )
-    meaning = {"en": " ".join(meaning_bits), "ask_prompt": ASK_PROMPT}
+    stamp_when(
+        sit, current, upcoming,
+        question="When will a child chapter show?",
+        empty="No child dasha is listed in the years this tab uses",
+        default_say="A child chapter can show.",
+    )
+    if not current and not upcoming:
+        sit["answers"][-1]["why"] = window["line"]
+
+    meaning = {
+        "en": brief_meaning(
+            chart="children chart (D7)",
+            sign=d7_asc["sign"],
+            lord=d7_asc["sign_lord"],
+            answers=sit["answers"],
+        ),
+        "ask_prompt": ASK_PROMPT,
+    }
 
     odd = bool(d7_asc["odd_lagna"])
     highlight_d7 = [h for _, _, h in child_houses(odd)[:3]]
@@ -109,6 +107,7 @@ def compute_d7_analysis(natal_chart: dict, timing_years: int = 90, gender: str |
         "sphutas": sphutas,
         "lagna": lagna_layer,
         "children": children,
+        "sitting": sit,
         "meaning": meaning,
         "hero": {
             "headline": (
@@ -130,11 +129,11 @@ def compute_d7_analysis(natal_chart: dict, timing_years: int = 90, gender: str |
             {"id": "ordinary", "title": "Ordinary", "body": "Neither strongly backed nor clearly blocked."},
             {"id": "careful", "title": "Extra care", "body": "Delay or extra effort on that child house. Not a medical no, and not a 0–100 score."},
             {"id": "thinner", "title": "Weaker promise", "body": "Both D1 and D7 are afflicted without a D7 kendra/trikona rescue."},
-            {"id": "mixed", "title": "Mixed season", "body": "The dasha pair includes Rahu/Ketu, or it lights more than one child house. Timing of effort — natal fruit does not move."},
+            {"id": "mixed", "title": "Busy chapter", "body": "Rahu/Ketu, or more than one child house. Handle with care. Natal story stays."},
         ],
         "layers": {
-            "promise": "Left chart is D1 only. Right chart is D7 only. Same planet name, different signs. Fruit does not move with this year.",
-            "clock": "Dasha switches a promised house on. Mixed season times effort. Jupiter and Saturn together are the sky this month.",
+            "promise": "Left chart is D1 only. Right chart is D7 only. Fruit does not move with this year.",
+            "clock": "Natal first. The list is when a child chapter can show. Busy = extra care. The sky this month is weather only.",
         },
     }
 
@@ -150,10 +149,12 @@ def d7_context_for_narrator(natal_chart: dict) -> str:
         f"DISCLAIMER: {DISCLAIMER}",
         f"D7 Lagna: {s['d7_lagna']} lord {s['d7_lagna_lord']} ({s['count']})",
         f"Gender: {s['gender']} · Dasa: {s['maha_dasa']}–{s['bhukti']} ({s['dasa_period']})",
-        "D7 7th is the 2nd child, never marriage. No 0-100 score.",
+        "D7 7th is the 2nd child, never marriage. No due date. No IVF. No 0-100 score.",
     ]
     if data.get("meaning", {}).get("en"):
         lines.append("For the native: " + data["meaning"]["en"])
+    for row in (data.get("sitting") or {}).get("answers") or []:
+        lines.append(f"Q {row['question']} → {row['answer']}. {row['why']}")
     for row in data.get("sphutas", {}).get("shown") or []:
         lines.append(f"Sphuta {row['id']}: {row['sign']} / D9 {row['navamsa']} · {row['fruit']}")
     for child in data.get("children") or []:

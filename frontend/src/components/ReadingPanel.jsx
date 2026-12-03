@@ -8,6 +8,7 @@ import { chartPayload } from '../lib/chartPayload'
 import { getNativeNote, saveNativeNote } from '../lib/nativeNote'
 import { classicalForHouse, useClassicalRules } from '../hooks/useClassicalRules'
 import ClassicalCard, { ToneBadge } from './ClassicalCard'
+import { formatSittingBrief } from '../lib/sittingBrief'
 
 function Movement({ index, title, children }) {
   return (
@@ -207,6 +208,7 @@ export default function ReadingPanel({ chart, userId, gender = 'male', enabled =
     return ranked.slice(0, 1)
   }, [data, req.data?.note])
   const [toggled, setToggled] = useState({ key: null, ids: [] })
+  const [copied, setCopied] = useState(false)
   const openIds = toggled.key === req.resultKey ? toggled.ids : defaultOpenIds
   const setOpenIds = (update) => setToggled({ key: req.resultKey, ids: update(openIds) })
 
@@ -230,6 +232,29 @@ export default function ReadingPanel({ chart, userId, gender = 'male', enabled =
           {data?.who?.born ? `${data.who.born}${data.who.place ? ` · ${data.who.place}` : ''}. ` : ''}
           Natal promise first (what the chart can give). Then the clock: dasha switches it on, gochara is the sky.
         </p>
+        {data && (
+          <button
+            type="button"
+            className="rounded-md px-3 text-sm font-semibold min-h-[44px] mt-2"
+            style={{
+              background: 'var(--surface-muted)',
+              color: 'var(--text-primary)',
+              border: '1px solid var(--card-border)',
+            }}
+            onClick={async () => {
+              const text = formatSittingBrief(data)
+              try {
+                await navigator.clipboard.writeText(text)
+                setCopied(true)
+                setTimeout(() => setCopied(false), 2000)
+              } catch {
+                setCopied(false)
+              }
+            }}
+          >
+            {copied ? 'Copied sitting' : 'Copy sitting'}
+          </button>
+        )}
       </header>
 
       <div className="space-y-2">

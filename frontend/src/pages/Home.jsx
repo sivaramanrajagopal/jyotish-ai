@@ -33,6 +33,14 @@ import InduLagnaPanel from '../components/InduLagnaPanel'
 import CareerPanel from '../components/CareerPanel'
 import RipusPanel from '../components/RipusPanel'
 import ChildrenPanel from '../components/ChildrenPanel'
+import UnionPanel from '../components/UnionPanel'
+import WealthPanel from '../components/WealthPanel'
+import ParentsPanel from '../components/ParentsPanel'
+import PropertyPanel from '../components/PropertyPanel'
+import VehiclesPanel from '../components/VehiclesPanel'
+import EducationPanel from '../components/EducationPanel'
+import DashaStick from '../components/DashaStick'
+import NativesList from '../components/NativesList'
 import NadiPanel from '../components/NadiPanel'
 import ReadingPanel from '../components/ReadingPanel'
 import HealthPanel from '../components/HealthPanel'
@@ -66,6 +74,7 @@ import LegalFooter from '../components/LegalFooter'
 import { TERMS_SECTIONS, PRIVACY_SECTIONS, SHORT_DISCLAIMER } from '../constants/legal'
 import { hasLegalConsent, isAtLeast18 } from '../lib/legalConsent'
 import { trackTabView } from '../lib/analytics'
+import { listNatives, rememberNative, forgetNative } from '../lib/nativesStore'
 
 // Apply persisted theme immediately on load
 applyStoredTheme()
@@ -111,6 +120,12 @@ const BASE_TABS = [
   { key: 'd6',         label: 'Ripu',       icon: '⚔️', mobileLabel: 'Ripu' },
   { key: 'health',     label: 'Health',     icon: '🏥', mobileLabel: 'Health' },
   { key: 'd7',         label: 'Children',   icon: '👶', mobileLabel: 'Child' },
+  { key: 'd9',         label: 'Union',      icon: '💍', mobileLabel: 'Union' },
+  { key: 'd2',         label: 'Wealth',     icon: '💰', mobileLabel: 'Wealth' },
+  { key: 'd12',        label: 'Parents',    icon: '👪', mobileLabel: 'Parents' },
+  { key: 'd4',         label: 'Property',   icon: '🏠', mobileLabel: 'Land' },
+  { key: 'd16',        label: 'Vehicles',   icon: '🚗', mobileLabel: 'Car' },
+  { key: 'd24',        label: 'Education',  icon: '📚', mobileLabel: 'Study' },
   { key: 'dosha-radar', label: 'Dosha Radar', icon: '🔥', mobileLabel: 'Dosha' },
   { key: 'avastha',    label: 'Avastha',    icon: '⚖️', mobileLabel: 'Avastha' },
   { key: 'house-links', label: 'House Links', icon: '🔗', mobileLabel: 'Links' },
@@ -204,7 +219,7 @@ const fieldStyle = {
   outline: 'none',
 }
 
-function HomeTab({ form, setForm, onChartReady, loading, error, chart, onGoToTab, userId, userEmail, onClearRequest }) {
+function HomeTab({ form, setForm, onChartReady, loading, error, chart, onGoToTab, userId, userEmail, onClearRequest, natives, onLoadNative, onForgetNative }) {
   const handleChange = e => {
     const { name, value, type, checked } = e.target
     if (name === 'time_unknown') {
@@ -325,6 +340,7 @@ function HomeTab({ form, setForm, onChartReady, loading, error, chart, onGoToTab
       className={`rounded-2xl p-4 sm:p-6${isNewVisitor ? ' home-birth-form-primary' : ''}`}
       style={G.card}
     >
+      <NativesList natives={natives} onLoad={onLoadNative} onForget={onForgetNative} />
       <h2 className="text-base font-semibold mb-4" style={{ color: 'var(--text-primary)' }}>
         {chart ? 'Update birth details' : 'Enter birth details'}
       </h2>
@@ -702,6 +718,7 @@ function HomeApp() {
   const [showClearConfirm, setShowClearConfirm] = useState(false)
   const [syncNotice, setSyncNotice] = useState('')
   const [form, setForm]   = useState(saved?.form  || { name:'', dob:'', tob:'', place_of_birth:'', gender:'male', time_unknown: false })
+  const [natives, setNatives] = useState(() => listNatives())
   const [chart, setChart] = useState(saved?.chart || null)
   const [loading, setLoading] = useState(false)
   const [error, setError]     = useState('')
@@ -762,16 +779,22 @@ function HomeApp() {
   useEffect(() => {
     const nav = mobileNavRef.current
     const wrap = mobileNavWrapRef.current
-    for (const bar of [nav, desktopNavRef.current]) {
-      const button = bar?.querySelector(`[data-tab="${activeTab}"]`)
-      if (!button || bar.scrollWidth <= bar.clientWidth) continue
-      const left = button.getBoundingClientRect().left - bar.getBoundingClientRect().left + bar.scrollLeft
-      const target = left - (bar.clientWidth - button.offsetWidth) / 2
-      bar.scrollTo({ left: Math.max(0, target), behavior: 'smooth' })
+    const centerTab = () => {
+      for (const bar of [nav, desktopNavRef.current]) {
+        const button = bar?.querySelector(`[data-tab="${activeTab}"]`)
+        if (!button || !bar || bar.clientWidth < 8 || bar.scrollWidth <= bar.clientWidth) continue
+        const left = button.getBoundingClientRect().left - bar.getBoundingClientRect().left + bar.scrollLeft
+        const target = left - (bar.clientWidth - button.offsetWidth) / 2
+        bar.scrollTo({ left: Math.max(0, target), behavior: 'auto' })
+      }
     }
+    centerTab()
+    const frame = requestAnimationFrame(centerTab)
     if (!scrollTargetRef.current) window.scrollTo(0, 0)
 
-    if (!nav || !wrap) return undefined
+    if (!nav || !wrap) {
+      return () => cancelAnimationFrame(frame)
+    }
     const markEdges = () => {
       const max = nav.scrollWidth - nav.clientWidth
       wrap.dataset.moreLeft = nav.scrollLeft > 8 ? '1' : '0'
@@ -781,6 +804,7 @@ function HomeApp() {
     nav.addEventListener('scroll', markEdges, { passive: true })
     window.addEventListener('resize', markEdges)
     return () => {
+      cancelAnimationFrame(frame)
       nav.removeEventListener('scroll', markEdges)
       window.removeEventListener('resize', markEdges)
     }
@@ -788,7 +812,7 @@ function HomeApp() {
 
   // Scroll to in-chart section after tab switch (e.g. Ashtakavarga from home chip)
   useEffect(() => {
-    if (!scrollTarget || (activeTab !== 'chart' && activeTab !== 'd7')) return undefined
+    if (!scrollTarget || !['chart', 'd7', 'd9', 'd2', 'd12', 'd4', 'd16', 'd24'].includes(activeTab)) return undefined
     const id = scrollTarget
     const timer = setTimeout(() => {
       const el = document.getElementById(id)
@@ -799,7 +823,7 @@ function HomeApp() {
         setTimeout(() => { el.style.boxShadow = 'var(--card-shadow)' }, 1800)
       }
       setScrollTarget(null)
-    }, activeTab === 'd7' ? 400 : 100)
+    }, ['d7', 'd9', 'd2', 'd12', 'd4', 'd16', 'd24'].includes(activeTab) ? 400 : 100)
     return () => clearTimeout(timer)
   }, [activeTab, scrollTarget])
 
@@ -901,6 +925,7 @@ function HomeApp() {
       const { data } = await api.post('/natal-chart', payload)
       setChart(data)
       saveToStorage(form, data, userId)
+      setNatives(rememberNative(form))
       setTab('reading')
     } catch (err) {
       const detail = err.response?.data?.detail
@@ -1011,7 +1036,7 @@ function HomeApp() {
           >
             <span aria-hidden="true" className="hidden 2xl:inline">{tab.icon}</span>
             <span>{tab.label}</span>
-            {chart && ['chart','reading','career','d6','health','d7','dosha-radar','avastha','house-links','gochar','nadi','chat','forecast','life-cycle'].includes(tab.key) && activeTab !== tab.key && (
+            {chart && ['chart','reading','career','d6','health','d7','d9','d2','d12','d4','d16','d24','dosha-radar','avastha','house-links','gochar','nadi','chat','forecast','life-cycle'].includes(tab.key) && activeTab !== tab.key && (
               <span
                 className="absolute top-2 right-1 w-1.5 h-1.5 rounded-full"
                 style={{ background: 'var(--orange)' }}
@@ -1028,6 +1053,9 @@ function HomeApp() {
 
       {/* ── Tab content (kept mounted to preserve Chat / Forecast state) ── */}
       <main className="app-main flex-1">
+        {chart && (
+          <DashaStick chart={chart} onOpenChart={() => setTab('chart')} />
+        )}
         {syncNotice && (
           <div className="app-notice app-notice--warn" role="alert">
             {syncNotice}
@@ -1054,6 +1082,17 @@ function HomeApp() {
             userId={userId}
             userEmail={userEmail}
             onClearRequest={() => setShowClearConfirm(true)}
+            natives={natives}
+            onLoadNative={(row) => setForm((f) => ({
+              ...f,
+              name: row.name || '',
+              dob: row.dob || '',
+              tob: row.tob || '',
+              place_of_birth: row.place_of_birth || '',
+              gender: row.gender || 'male',
+              time_unknown: !!row.time_unknown,
+            }))}
+            onForgetNative={(id) => setNatives(forgetNative(id))}
           />
         </div>
 
@@ -1117,6 +1156,78 @@ function HomeApp() {
             ? <div className="tab-content-wrap max-w-5xl mx-auto px-3 py-4 sm:px-4 sm:py-8">
                 <StaleChartBanner chart={chart} onRecalculate={goHome} />
                 <ChildrenPanel chart={chart} userId={userId} gender={form.gender} enabled={activeTab === 'd7'} />
+              </div>
+            : <NeedChart onGoHome={goHome} />
+          }
+        </div>
+        )}
+
+        {mountedTabs.has('d9') && (
+        <div style={tabPane('d9')} role="tabpanel" id="panel-d9" aria-labelledby="tab-d9">
+          {chart
+            ? <div className="tab-content-wrap max-w-5xl mx-auto px-3 py-4 sm:px-4 sm:py-8">
+                <StaleChartBanner chart={chart} onRecalculate={goHome} />
+                <UnionPanel chart={chart} userId={userId} gender={form.gender} enabled={activeTab === 'd9'} />
+              </div>
+            : <NeedChart onGoHome={goHome} />
+          }
+        </div>
+        )}
+
+        {mountedTabs.has('d2') && (
+        <div style={tabPane('d2')} role="tabpanel" id="panel-d2" aria-labelledby="tab-d2">
+          {chart
+            ? <div className="tab-content-wrap max-w-5xl mx-auto px-3 py-4 sm:px-4 sm:py-8">
+                <StaleChartBanner chart={chart} onRecalculate={goHome} />
+                <WealthPanel chart={chart} userId={userId} enabled={activeTab === 'd2'} />
+              </div>
+            : <NeedChart onGoHome={goHome} />
+          }
+        </div>
+        )}
+
+        {mountedTabs.has('d12') && (
+        <div style={tabPane('d12')} role="tabpanel" id="panel-d12" aria-labelledby="tab-d12">
+          {chart
+            ? <div className="tab-content-wrap max-w-5xl mx-auto px-3 py-4 sm:px-4 sm:py-8">
+                <StaleChartBanner chart={chart} onRecalculate={goHome} />
+                <ParentsPanel chart={chart} userId={userId} enabled={activeTab === 'd12'} />
+              </div>
+            : <NeedChart onGoHome={goHome} />
+          }
+        </div>
+        )}
+
+        {mountedTabs.has('d4') && (
+        <div style={tabPane('d4')} role="tabpanel" id="panel-d4" aria-labelledby="tab-d4">
+          {chart
+            ? <div className="tab-content-wrap max-w-5xl mx-auto px-3 py-4 sm:px-4 sm:py-8">
+                <StaleChartBanner chart={chart} onRecalculate={goHome} />
+                <PropertyPanel chart={chart} userId={userId} enabled={activeTab === 'd4'} />
+              </div>
+            : <NeedChart onGoHome={goHome} />
+          }
+        </div>
+        )}
+
+        {mountedTabs.has('d16') && (
+        <div style={tabPane('d16')} role="tabpanel" id="panel-d16" aria-labelledby="tab-d16">
+          {chart
+            ? <div className="tab-content-wrap max-w-5xl mx-auto px-3 py-4 sm:px-4 sm:py-8">
+                <StaleChartBanner chart={chart} onRecalculate={goHome} />
+                <VehiclesPanel chart={chart} userId={userId} enabled={activeTab === 'd16'} />
+              </div>
+            : <NeedChart onGoHome={goHome} />
+          }
+        </div>
+        )}
+
+        {mountedTabs.has('d24') && (
+        <div style={tabPane('d24')} role="tabpanel" id="panel-d24" aria-labelledby="tab-d24">
+          {chart
+            ? <div className="tab-content-wrap max-w-5xl mx-auto px-3 py-4 sm:px-4 sm:py-8">
+                <StaleChartBanner chart={chart} onRecalculate={goHome} />
+                <EducationPanel chart={chart} userId={userId} enabled={activeTab === 'd24'} />
               </div>
             : <NeedChart onGoHome={goHome} />
           }
@@ -1291,7 +1402,7 @@ function HomeApp() {
                 style={{ width: '20px', height: '3px', background: 'var(--orange)' }}
               />
             )}
-            {chart && ['chart','reading','career','d6','health','d7','dosha-radar','avastha','house-links','gochar','nadi','chat','forecast','life-cycle'].includes(tab.key) && activeTab !== tab.key && (
+            {chart && ['chart','reading','career','d6','health','d7','d9','d2','d12','d4','d16','d24','dosha-radar','avastha','house-links','gochar','nadi','chat','forecast','life-cycle'].includes(tab.key) && activeTab !== tab.key && (
               <span
                 className="absolute top-2 right-3 w-1.5 h-1.5 rounded-full"
                 style={{ background: 'var(--orange)' }}

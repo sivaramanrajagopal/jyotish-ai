@@ -12,6 +12,37 @@ from dasha_core import generate_bhuktis, generate_dashas
 from time_utils import today_ist
 
 ORD = {1: "1st", 2: "2nd", 3: "3rd", 4: "4th", 5: "5th"}
+ABOUT = {
+    1: "the first child",
+    2: "the second child",
+    3: "the third child",
+    4: "a later child",
+    5: "a later child",
+}
+
+
+def _about(nset: list[int]) -> str:
+    nset = list(nset)
+    if len(nset) >= 3:
+        return "children"
+    parts = [ABOUT.get(n, "a child") for n in nset if n <= 3]
+    if any(n > 3 for n in nset) and parts:
+        parts.append("later children")
+    elif any(n > 3 for n in nset) and not parts:
+        return "later children"
+    if not parts:
+        return "a child"
+    if len(parts) == 1:
+        return parts[0]
+    if len(parts) == 2:
+        return f"{parts[0]} and {parts[1]}"
+    return ", ".join(parts[:-1]) + ", and " + parts[-1]
+
+
+def _say(mixed: bool, about: str) -> str:
+    if mixed:
+        return f"This time is about {about}. It can feel busy or unfinished. Handle with care."
+    return f"This time is about {about}. The door is open."
 
 
 def _nth(n: int) -> str:
@@ -131,10 +162,12 @@ def build_children_timing(
             nset = sorted(set(kids))
             linkset = list(dict.fromkeys(links))
             node = maha in ("Rahu", "Ketu") or bukti in ("Rahu", "Ketu")
-            if len(nset) >= 2 or node:
-                read, read_en = "careful", "Mixed season"
+            mixed = len(nset) >= 2 or node
+            about = _about(nset)
+            if mixed:
+                read, read_en = "careful", "Busy chapter"
             else:
-                read, read_en = "watch", "In season"
+                read, read_en = "watch", "Door open"
             periods.append({
                 "maha_dasa": maha,
                 "bukti": bukti,
@@ -142,8 +175,10 @@ def build_children_timing(
                 "start": b["start"].strftime("%Y-%m-%d"),
                 "end": b["end"].strftime("%Y-%m-%d"),
                 "children": nset,
-                "children_en": ", ".join(ORD[n] for n in nset),
+                "children_en": about,
                 "links": linkset,
+                "about": about,
+                "say_en": _say(mixed, about),
                 "read": read,
                 "read_en": read_en,
                 "in_window": _in_window(gender, age),
@@ -183,22 +218,20 @@ def build_children_gochara(natal_chart: dict, children: list[dict], d7_asc: dict
             "Saturn", s_idx, d7_idx, d7_h, d7_lord_h
         )
         if d1_both or d7_both:
-            where = []
-            if d1_both:
-                where.append(f"D1 {_nth(d1_h)}")
-            if d7_both:
-                where.append(f"D7 {_nth(d7_h)}")
-            hits.append(f"{row['label']} (" + " and ".join(where) + ")")
+            hits.append(row["n"])
     if hits:
-        line = "Jupiter and Saturn both touch " + ", ".join(hits) + " this month."
+        about = _about(sorted(set(hits)))
+        line = f"Jupiter and Saturn are both on {about} this month. That is weather. The dasha is still the clock."
         read = "careful"
+        read_en = "Busy sky"
     else:
-        line = "No Jupiter–Saturn double transit on a child house this month."
+        line = "The sky is quiet on child houses this month."
         read = "watch"
+        read_en = "Quiet sky"
     return {
         "as_of": as_of.isoformat(),
         "read": read,
-        "read_en": "Mixed sky" if read == "careful" else "Quiet sky",
+        "read_en": read_en,
         "line_en": line,
         "hits": hits,
     }
