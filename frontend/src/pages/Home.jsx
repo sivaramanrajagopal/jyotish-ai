@@ -115,7 +115,7 @@ const G = {
 // ── Tab definitions ───────────────────────────────────────────────────────────
 const BASE_TABS = [
   { key: 'home',       label: 'Home',       icon: '🏠' },
-  { key: 'chart',      label: 'My Chart',   icon: '⭐' },
+  { key: 'chart',      label: 'My Chart',   icon: '⭐', mobileLabel: 'Chart' },
   { key: 'reading',    label: 'Reading',    icon: '📖', mobileLabel: 'Read' },
   { key: 'career',     label: 'Career',     icon: '💼', mobileLabel: 'Career' },
   { key: 'd6',         label: 'Ripu',       icon: '⚔️', mobileLabel: 'Ripu' },
@@ -135,11 +135,26 @@ const BASE_TABS = [
   { key: 'nadi',       label: 'Nadi',       icon: '📜', mobileLabel: 'Nadi' },
   { key: 'panchangam', label: 'Panchangam', icon: '🗓', mobileLabel: 'Panch' },
   { key: 'prashna',    label: 'Prashna',    icon: '🌙' },
-  { key: 'chat',       label: 'Ask AI',     icon: '🔮' },
+  { key: 'chat',       label: 'Ask AI',     icon: '🔮', mobileLabel: 'Ask' },
   { key: 'forecast',   label: 'Forecast',   icon: '📊' },
   { key: 'life-cycle', label: 'Life Cycle', icon: '🔄', mobileLabel: 'Cycle' },
 ]
 const ADMIN_TAB = { key: 'admin', label: 'Admin', icon: '⚙️' }
+
+/** Phone dock only. Every other BASE_TABS key stays in More (and on desktop). */
+const PHONE_BAR_KEYS = ['home', 'chart', 'reading', 'chat']
+const PHONE_BAR_SET = new Set(PHONE_BAR_KEYS)
+const MORE_SITTING_KEYS = ['career', 'd6', 'health', 'd7', 'd9', 'd2', 'd12', 'd4', 'd16', 'd24', 'foreign']
+const MORE_TOOL_KEYS = ['dosha-radar', 'avastha', 'house-links', 'gochar', 'nadi', 'panchangam', 'prashna', 'forecast', 'life-cycle']
+const CHART_DOT_TABS = new Set([
+  'chart', 'reading', 'career', 'd6', 'health', 'd7', 'd9', 'd2', 'd12', 'd4', 'd16', 'd24', 'foreign',
+  'dosha-radar', 'avastha', 'house-links', 'gochar', 'nadi', 'chat', 'forecast', 'life-cycle',
+])
+
+function tabsForKeys(tabs, keys) {
+  const byKey = new Map(tabs.map((tab) => [tab.key, tab]))
+  return keys.map((key) => byKey.get(key)).filter(Boolean)
+}
 
 // ── "No chart yet" placeholder ────────────────────────────────────────────────
 function NeedChart({ onGoHome }) {
@@ -740,6 +755,23 @@ function HomeApp() {
   const initialTabRef = useRef(activeTab)
   const [syncedUserId, setSyncedUserId] = useState(null)
   const [adminDeepLinked, setAdminDeepLinked] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
+  const phoneBarTabs = useMemo(
+    () => tabsForKeys(TABS, PHONE_BAR_KEYS),
+    [TABS],
+  )
+  const moreGroups = useMemo(() => {
+    const sitting = tabsForKeys(TABS, MORE_SITTING_KEYS)
+    const tools = tabsForKeys(TABS, MORE_TOOL_KEYS)
+    const grouped = new Set([...MORE_SITTING_KEYS, ...MORE_TOOL_KEYS, ...PHONE_BAR_KEYS])
+    const extra = TABS.filter((tab) => !grouped.has(tab.key))
+    return [
+      sitting.length ? { title: 'Sitting', tabs: sitting } : null,
+      tools.length ? { title: 'Sky & tools', tabs: tools } : null,
+      extra.length ? { title: 'More', tabs: extra } : null,
+    ].filter(Boolean)
+  }, [TABS])
+  const moreSelected = moreOpen || !PHONE_BAR_SET.has(activeTab)
 
   // Deep-link ?tab=admin once owner status is confirmed
   if (isAdmin && requestedTab === 'admin' && !adminDeepLinked) {
@@ -757,6 +789,7 @@ function HomeApp() {
   )
 
   const setTab = useCallback((key, section) => {
+    setMoreOpen(false)
     setMountedTabs(prev => new Set(prev).add(key))
     setActiveTab(key)
     if (section) setScrollTarget(section)
@@ -811,6 +844,25 @@ function HomeApp() {
       window.removeEventListener('resize', markEdges)
     }
   }, [activeTab])
+
+  useEffect(() => {
+    if (!moreOpen) return undefined
+    const onKey = (e) => {
+      if (e.key === 'Escape') setMoreOpen(false)
+    }
+    const onResize = () => {
+      if (window.matchMedia('(min-width: 640px)').matches) setMoreOpen(false)
+    }
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('resize', onResize)
+    return () => {
+      document.body.style.overflow = prev
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('resize', onResize)
+    }
+  }, [moreOpen])
 
   // Scroll to in-chart section after tab switch (e.g. Ashtakavarga from home chip)
   useEffect(() => {
@@ -1038,7 +1090,7 @@ function HomeApp() {
           >
             <span aria-hidden="true" className="hidden 2xl:inline">{tab.icon}</span>
             <span>{tab.label}</span>
-            {chart && ['chart','reading','career','d6','health','d7','d9','d2','d12','d4','d16','d24','foreign','dosha-radar','avastha','house-links','gochar','nadi','chat','forecast','life-cycle'].includes(tab.key) && activeTab !== tab.key && (
+            {chart && CHART_DOT_TABS.has(tab.key) && activeTab !== tab.key && (
               <span
                 className="absolute top-2 right-1 w-1.5 h-1.5 rounded-full"
                 style={{ background: 'var(--orange)' }}
@@ -1368,7 +1420,7 @@ function HomeApp() {
         )}
       </main>
 
-      {chart && activeTab !== 'chat' && (
+      {chart && activeTab !== 'chat' && !moreOpen && (
         <AskFloater
           chart={chart}
           userId={userId}
@@ -1385,15 +1437,66 @@ function HomeApp() {
         onOpenDisclaimer={() => setLegalDoc('disclaimer')}
       />
 
-      {/* ── Mobile bottom nav (visible only on mobile) ── */}
+      {moreOpen && (
+        <button
+          type="button"
+          className="phone-more-backdrop sm:hidden"
+          aria-label="Close more tabs"
+          onClick={() => setMoreOpen(false)}
+        />
+      )}
+      {moreOpen && (
+        <div
+          id="phone-more"
+          className="phone-more sm:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="phone-more-title"
+        >
+          <div className="phone-more__head">
+            <h2 id="phone-more-title" className="phone-more__title">More</h2>
+            <button type="button" className="phone-more__close" onClick={() => setMoreOpen(false)}>
+              Close
+            </button>
+          </div>
+          {moreGroups.map((group) => (
+            <section key={group.title} className="phone-more__group">
+              <h3 className="phone-more__label">{group.title}</h3>
+              <ul className="phone-more__grid">
+                {group.tabs.map((tab) => {
+                  const selected = activeTab === tab.key
+                  return (
+                    <li key={tab.key}>
+                      <button
+                        type="button"
+                        className="phone-more__item"
+                        aria-current={selected ? 'page' : undefined}
+                        onClick={() => setTab(tab.key)}
+                      >
+                        <span aria-hidden="true">{tab.icon}</span>
+                        <span>{tab.mobileLabel || tab.label}</span>
+                        {chart && CHART_DOT_TABS.has(tab.key) && !selected && (
+                          <span className="phone-more__dot" aria-hidden="true" />
+                        )}
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+          ))}
+        </div>
+      )}
+
+      {/* ── Mobile bottom nav: Home · Chart · Read · Ask · More ── */}
       <div className="mobile-bottom-nav-wrap sm:hidden" ref={mobileNavWrapRef}>
       <nav
         ref={mobileNavRef}
-        className="mobile-bottom-nav flex"
+        className="mobile-bottom-nav mobile-bottom-nav--dock flex"
         role="tablist"
         aria-label="Main navigation"
       >
-        {TABS.map(tab => (
+        {phoneBarTabs.map((tab) => (
           <button
             key={tab.key}
             type="button"
@@ -1416,14 +1519,26 @@ function HomeApp() {
                 style={{ width: '20px', height: '3px', background: 'var(--orange)' }}
               />
             )}
-            {chart && ['chart','reading','career','d6','health','d7','d9','d2','d12','d4','d16','d24','foreign','dosha-radar','avastha','house-links','gochar','nadi','chat','forecast','life-cycle'].includes(tab.key) && activeTab !== tab.key && (
-              <span
-                className="absolute top-2 right-3 w-1.5 h-1.5 rounded-full"
-                style={{ background: 'var(--orange)' }}
-              />
-            )}
           </button>
         ))}
+        <button
+          type="button"
+          className="mobile-bottom-nav__item flex flex-col items-center justify-center gap-0.5 relative"
+          aria-haspopup="dialog"
+          aria-expanded={moreOpen}
+          aria-controls="phone-more"
+          onClick={() => setMoreOpen((open) => !open)}
+          style={{ color: moreSelected ? 'var(--orange)' : 'var(--text-muted)' }}
+        >
+          <span style={{ fontSize: '18px', lineHeight: 1 }} aria-hidden="true">☰</span>
+          <span className="mobile-bottom-nav__label">More</span>
+          {moreSelected && (
+            <span
+              className="absolute top-1 left-1/2 -translate-x-1/2 rounded-full"
+              style={{ width: '20px', height: '3px', background: 'var(--orange)' }}
+            />
+          )}
+        </button>
       </nav>
       </div>
     </div>

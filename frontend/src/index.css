@@ -295,7 +295,7 @@ input:focus, select:focus, textarea:focus {
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 30;
+  z-index: 46;
   background: var(--nav-tab-bg);
   border-top: 1px solid var(--nav-tab-border);
   box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.08);
@@ -342,6 +342,12 @@ input:focus, select:focus, textarea:focus {
   scrollbar-width: none;
   padding-inline: 6px;
 }
+.mobile-bottom-nav--dock {
+  overflow-x: hidden;
+  touch-action: manipulation;
+  padding-inline: 0;
+  width: 100%;
+}
 .mobile-bottom-nav::-webkit-scrollbar { display: none; }
 .mobile-bottom-nav__item {
   flex: 0 0 auto;
@@ -349,6 +355,11 @@ input:focus, select:focus, textarea:focus {
   min-height: 52px;
   padding: 8px 8px 6px;
   -webkit-tap-highlight-color: transparent;
+}
+.mobile-bottom-nav--dock .mobile-bottom-nav__item {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: none;
 }
 .mobile-bottom-nav__label {
   white-space: nowrap;
@@ -372,6 +383,105 @@ input:focus, select:focus, textarea:focus {
   }
 }
 
+.phone-more-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 44;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: rgba(15, 23, 42, 0.45);
+  -webkit-tap-highlight-color: transparent;
+}
+.phone-more {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(52px + env(safe-area-inset-bottom));
+  z-index: 45;
+  max-height: min(70vh, 34rem);
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  background: var(--nav-tab-bg);
+  border: 1px solid var(--nav-tab-border);
+  border-bottom: 0;
+  border-radius: 12px 12px 0 0;
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.12);
+  padding: 0.5rem 0.75rem 0.75rem;
+}
+.phone-more__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 44px;
+}
+.phone-more__title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.phone-more__close {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 0.75rem;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  font-weight: 650;
+  -webkit-tap-highlight-color: transparent;
+}
+.phone-more__group {
+  margin-top: 0.65rem;
+}
+.phone-more__label {
+  margin: 0 0 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.phone-more__grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+}
+.phone-more__item {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: 100%;
+  min-height: 44px;
+  min-width: 0;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid var(--card-border);
+  border-radius: 0.5rem;
+  background: var(--card-bg);
+  color: var(--text-primary);
+  text-align: left;
+  font-size: 0.88rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  -webkit-tap-highlight-color: transparent;
+}
+.phone-more__item[aria-current="page"] {
+  border-color: var(--orange);
+  color: var(--orange);
+}
+.phone-more__dot {
+  margin-left: auto;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 999px;
+  background: var(--orange);
+  flex-shrink: 0;
+}
 /* ── Gochara tab ─────────────────────────────────────────────────────────── */
 .gochar-tab {
   display: flex;
