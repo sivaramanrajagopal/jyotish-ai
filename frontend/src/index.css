@@ -984,6 +984,179 @@ input:focus, select:focus, textarea:focus {
   }
 }
 
+.hm-sheet {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  box-shadow: var(--card-shadow);
+  border-radius: 0.75rem;
+  padding: 8px 12px 10px;
+  margin-bottom: 1.5rem;
+  min-width: 0;
+  overflow-x: hidden;
+}
+.hm-sheet__fold {
+  margin: 0;
+}
+.hm-sheet__fold--planets {
+  margin-top: 0.15rem;
+  border-top: 1px solid var(--card-border);
+}
+.hm-sheet__summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 44px;
+  padding: 0.35rem 0.15rem;
+  -webkit-tap-highlight-color: transparent;
+}
+.hm-sheet__summary::-webkit-details-marker { display: none; }
+.hm-sheet__summary::after {
+  content: '';
+  margin-left: auto;
+  flex-shrink: 0;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-right: 2px solid var(--text-muted);
+  border-bottom: 2px solid var(--text-muted);
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+}
+.hm-sheet__fold[open] > .hm-sheet__summary::after {
+  transform: rotate(225deg);
+  margin-top: 0.25rem;
+}
+.hm-sheet__icon {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  color: var(--orange, #c45c26);
+}
+.hm-sheet__name {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.5rem;
+  align-items: baseline;
+  min-width: 0;
+}
+.hm-sheet__h-ta {
+  font-weight: 600;
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+}
+.hm-sheet__sub {
+  display: block;
+  margin-top: 0.1rem;
+  font-weight: 400;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+.hm-sheet__scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 0.35rem;
+}
+.hm-sheet__table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 64rem;
+  font-size: 0.82rem;
+}
+.hm-sheet__table th,
+.hm-sheet__table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.4rem 0.55rem 0.4rem 0;
+  border-bottom: 1px solid var(--card-border);
+  overflow-wrap: break-word;
+}
+.hm-sheet__table thead th {
+  font-size: 0.7rem;
+  font-weight: 650;
+  color: var(--text-muted);
+  border-bottom: 2px solid var(--orange);
+}
+.hm-sheet__table tbody th {
+  font-weight: 700;
+  width: 2.75rem;
+}
+.hm-sheet__formula,
+.hm-sheet__remark {
+  min-width: 11rem;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+.hm-sheet__name--sub {
+  font-size: 0.95rem;
+}
+.hm-sheet__table--planets {
+  min-width: 44rem;
+}
+
+@media (max-width: 639px) {
+  .hm-sheet {
+    padding: 6px 10px 8px;
+  }
+  .hm-sheet__scroll {
+    overflow-x: hidden;
+  }
+  .hm-sheet__table,
+  .hm-sheet__table--planets {
+    min-width: 0;
+  }
+  .hm-sheet__formula,
+  .hm-sheet__remark {
+    min-width: 0;
+  }
+  .hm-sheet__table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .hm-sheet__table tbody,
+  .hm-sheet__table tr,
+  .hm-sheet__table th,
+  .hm-sheet__table td {
+    display: block;
+    width: 100%;
+  }
+  .hm-sheet__table tbody tr {
+    padding: 0.7rem 0 0.45rem;
+    border-bottom: 1px solid var(--card-border);
+  }
+  .hm-sheet__table tbody th {
+    width: auto;
+    font-size: 1rem;
+    padding: 0 0 0.35rem;
+    border: 0;
+  }
+  .hm-sheet__table td {
+    display: grid;
+    grid-template-columns: 6.75rem minmax(0, 1fr);
+    gap: 0.35rem 0.55rem;
+    border: 0;
+    padding: 0.22rem 0;
+  }
+  .hm-sheet__table td::before {
+    content: attr(data-label);
+    font-size: 0.68rem;
+    font-weight: 650;
+    color: var(--text-muted);
+    padding-top: 0.12rem;
+  }
+  .hm-sheet__remark {
+    display: none;
+  }
+}
+
 /* ── Prashna (horary) tab — deep indigo / gold ─────────────────────────────── */
 .prashna-root {
   --prashna-bg: linear-gradient(160deg, #0f0a1e 0%, #1a1033 45%, #12102a 100%);

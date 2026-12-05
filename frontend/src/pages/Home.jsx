@@ -54,6 +54,7 @@ import DashaTimeline from '../components/DashaTimeline'
 import DashaSummaryCard from '../components/DashaSummaryCard'
 import PeriodReadingCard from '../components/PeriodReadingCard'
 import NativeDashboard from '../components/NativeDashboard'
+import HouseMatrix from '../components/HouseMatrix'
 import ShadbalaCard from '../components/ShadbalaCard'
 import DarkModeToggle from '../components/DarkModeToggle'
 import { applyStoredTheme } from '../lib/theme'
@@ -116,17 +117,17 @@ const BASE_TABS = [
   { key: 'home',       label: 'Home',       icon: '🏠' },
   { key: 'chart',      label: 'My Chart',   icon: '⭐', mobileLabel: 'Chart' },
   { key: 'reading',    label: 'Reading',    icon: '📖', mobileLabel: 'Read' },
-  { key: 'career',     label: 'Career',     icon: '💼', mobileLabel: 'Career' },
-  { key: 'd6',         label: 'Ripu',       icon: '⚔️', mobileLabel: 'Ripu' },
-  { key: 'health',     label: 'Health',     icon: '🏥', mobileLabel: 'Health' },
-  { key: 'd7',         label: 'Children',   icon: '👶', mobileLabel: 'Child' },
-  { key: 'd9',         label: 'Union',      icon: '💍', mobileLabel: 'Union' },
-  { key: 'd2',         label: 'Wealth',     icon: '💰', mobileLabel: 'Wealth' },
-  { key: 'd12',        label: 'Parents',    icon: '👪', mobileLabel: 'Parents' },
-  { key: 'd4',         label: 'Property',   icon: '🏠', mobileLabel: 'Land' },
-  { key: 'd16',        label: 'Vehicles',   icon: '🚗', mobileLabel: 'Car' },
-  { key: 'd24',        label: 'Education',  icon: '📚', mobileLabel: 'Study' },
-  { key: 'foreign',    label: 'Away',       icon: '✈️', mobileLabel: 'Away' },
+  { key: 'career',     label: 'Career',     icon: '💼', mobileLabel: 'Career',  varga: 'D10' },
+  { key: 'd6',         label: 'Ripu',       icon: '⚔️', mobileLabel: 'Ripu',    varga: 'D6' },
+  { key: 'health',     label: 'Health',     icon: '🏥', mobileLabel: 'Health',  varga: 'D3' },
+  { key: 'd7',         label: 'Children',   icon: '👶', mobileLabel: 'Child',   varga: 'D7' },
+  { key: 'd9',         label: 'Union',      icon: '💍', mobileLabel: 'Union',   varga: 'D9' },
+  { key: 'd2',         label: 'Wealth',     icon: '💰', mobileLabel: 'Wealth',  varga: 'D2' },
+  { key: 'd12',        label: 'Parents',    icon: '👪', mobileLabel: 'Parents', varga: 'D12' },
+  { key: 'd4',         label: 'Property',   icon: '🏠', mobileLabel: 'Land',    varga: 'D4' },
+  { key: 'd16',        label: 'Vehicles',   icon: '🚗', mobileLabel: 'Car',     varga: 'D16' },
+  { key: 'd24',        label: 'Education',  icon: '📚', mobileLabel: 'Study',   varga: 'D24' },
+  { key: 'foreign',    label: 'Away',       icon: '✈️', mobileLabel: 'Away',    varga: 'D1·D9' },
   { key: 'dosha-radar', label: 'Dosha Radar', icon: '🔥', mobileLabel: 'Dosha' },
   { key: 'avastha',    label: 'Avastha',    icon: '⚖️', mobileLabel: 'Avastha' },
   { key: 'house-links', label: 'House Links', icon: '🔗', mobileLabel: 'Links' },
@@ -153,6 +154,12 @@ const CHART_DOT_TABS = new Set([
 function tabsForKeys(tabs, keys) {
   const byKey = new Map(tabs.map((tab) => [tab.key, tab]))
   return keys.map((key) => byKey.get(key)).filter(Boolean)
+}
+
+function tabName(tab, mobile = false) {
+  if (!tab) return ''
+  const name = mobile ? (tab.mobileLabel || tab.label) : tab.label
+  return tab.varga ? `${name} ${tab.varga}` : name
 }
 
 // ── "No chart yet" placeholder ────────────────────────────────────────────────
@@ -526,6 +533,7 @@ function MyChartTab({ chart, onGoHome, placeOfBirth, nativeName, userId, chartTa
     <div className="max-w-5xl mx-auto px-3 sm:px-4 py-6 sm:py-8">
 
       <NativeDashboard chart={chart} keyedName={nativeName} keyedPlace={placeOfBirth} userId={userId} />
+      <HouseMatrix chart={chart} />
 
       {!userId && (
         <div className="max-w-lg mx-auto mb-6">
@@ -1064,7 +1072,7 @@ function HomeApp() {
             }}
           >
             <span aria-hidden="true" className="hidden 2xl:inline">{tab.icon}</span>
-            <span>{tab.label}</span>
+            <span>{tabName(tab)}</span>
             {chart && CHART_DOT_TABS.has(tab.key) && activeTab !== tab.key && (
               <span
                 className="absolute top-2 right-1 w-1.5 h-1.5 rounded-full"
@@ -1400,7 +1408,7 @@ function HomeApp() {
           chart={chart}
           userId={userId}
           placeOfBirth={form.place_of_birth}
-          page={TABS.find((tab) => tab.key === activeTab)?.label || 'Home'}
+          page={tabName(TABS.find((tab) => tab.key === activeTab)) || 'Home'}
           gender={form.gender}
           onGoToTab={setTab}
         />
@@ -1449,7 +1457,7 @@ function HomeApp() {
                         onClick={() => setTab(tab.key)}
                       >
                         <span aria-hidden="true">{tab.icon}</span>
-                        <span>{tab.mobileLabel || tab.label}</span>
+                        <span>{tabName(tab, true)}</span>
                         {chart && CHART_DOT_TABS.has(tab.key) && !selected && (
                           <span className="phone-more__dot" aria-hidden="true" />
                         )}
